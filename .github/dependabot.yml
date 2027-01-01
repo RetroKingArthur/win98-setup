@@ -1,0 +1,11 @@
+# Opens one pull request when win98-drivers or win98-apps have newer commits.
+# Merge it only after that version has run on a laptop: see README.md.
+version: 2
+updates:
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      drivers-and-apps:
+        patterns: ["*"]

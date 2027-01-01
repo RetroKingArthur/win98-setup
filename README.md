@@ -24,8 +24,8 @@ Three repositories make it:
 | win98-apps | every program |
 | win98-setup (this one) | `SETUP.EXE`, and the package it installs from |
 
-The built drivers and programs are kept here in `built/`, so that this builds
-without the other two; `SOURCE.TXT` there names the commit they come from.
+The first two are git submodules here: links to one exact commit of each. This
+repository builds them from source and holds no copy of their files.
 
 Unofficial: not made or supported by Sony, Atheros, Ricoh, Chicony or
 Microsoft.
@@ -206,9 +206,14 @@ Taken on the VAIO (how: `docs/screenshots/README.md`).
 
 ## Build
 
+    git clone --recurse-submodules https://github.com/RetroKingArthur/win98-setup.git
+    cd win98-setup
     ./build.sh
 
-builds Setup and runs its host tests, takes our drivers and programs from `built/` and the drivers by others from
+(in a clone without them: `git submodule update --init`)
+
+builds Setup and runs its host tests, builds our drivers and programs in
+`win98-drivers/` and `win98-apps/`, takes the drivers by others from
 `machines/sony-vaio-vpcw11s1e/`, and writes
 
     dist/WIN98PC/                        what goes on the USB stick
@@ -228,16 +233,25 @@ removes. None of them can show what Windows does at the restart.
 
 ### Taking newer drivers and programs
 
-    ./update.sh win98-drivers [commit]        build it and copy its files to built/
-    ./update.sh win98-apps [commit]
-    ./update.sh --check win98-drivers         are the files what their commit builds?
+Setup does not follow the newest drivers and programs by itself: it stays on the
+commits the submodules name until somebody moves them, so that nothing untried
+gets into a release. Dependabot opens a pull request when there is something
+newer. By hand:
 
-`built/` is on purpose not always the newest. It now holds the last versions
-**before `W98NET.VXD`**: the Network Tray there, with `W98WIFI.VXD`, has worked on the
-VAIO; the new one has not run on a laptop yet. To take the new one, change
-`W98WIFI.VXD` to `W98NET.VXD` in `update.sh`, `build.sh` and `setup/src/setup.c`,
-update both repositories together, and have Setup remove the old
-`W98WIFI.VXD`.
+    git -C win98-drivers fetch && git -C win98-drivers checkout <commit>
+    git -C win98-apps fetch && git -C win98-apps checkout <commit>
+    ./build.sh
+    git add win98-drivers win98-apps
+
+Merge it after the package has run on a laptop. Try the one GitHub built (the
+build's artifact): its compiler is another version than a Mac's, so its files
+are not always the same, byte for byte.
+
+They are now on the last commits **before `W98NET.VXD`**: the Network Tray there, with
+`W98WIFI.VXD`, has worked on the VAIO; the new one has not run on a laptop yet. The
+build stops if only one of the two is moved past that. To take the new pair, move
+both submodules, change `W98WIFI.VXD` to `W98NET.VXD` in `build.sh` and
+`setup/src/setup.c`, and have Setup remove the old `W98WIFI.VXD`.
 
 ## Limitations
 
