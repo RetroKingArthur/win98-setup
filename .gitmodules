@@ -1,0 +1,6 @@
+[submodule "win98-drivers"]
+	path = win98-drivers
+	url = https://github.com/RetroKingArthur/win98-drivers.git
+[submodule "win98-apps"]
+	path = win98-apps
+	url = https://github.com/RetroKingArthur/win98-apps.git

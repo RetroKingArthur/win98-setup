@@ -29,18 +29,44 @@ crlf() { perl -pe 's/\r?\n/\r\n/' "$1" > "$2"; }
 
 # machines/<model>/: what is kept here for one computer model (audio-hda,
 # display-velocity9x, system-inf). MACHINE picks the model; there is one.
-# built/win98-drivers/ and built/win98-apps/: what those two repositories
-# build, already built, in the same folders as in their build/. SOURCE.TXT
-# there names the commit (update.sh refreshes them, and checks them against
-# their source).
+# win98-drivers/ and win98-apps/: our drivers and programs, as git submodules:
+# each is fixed to one commit, and is built here from its source.
 machine=${MACHINE:-sony-vaio-vpcw11s1e}
 D=$root/machines/$machine
 [ -d "$D" ] || { echo "no machines/$machine" >&2; exit 1; }
-DRV=$root/built/win98-drivers
-APP=$root/built/win98-apps
-for f in "$DRV/SOURCE.TXT" "$APP/SOURCE.TXT"; do
-    echo "== $(sed -n 's/^Built from //p;s/^Commit: //p' "$f" | tr -d '\r' | tr '\n' ' ')"
+for r in win98-drivers win98-apps; do
+    [ -f "$root/$r/build.sh" ] || { echo "$r/ is empty. Run: git submodule update --init" >&2; exit 1; }
+    echo "== $r $(git -C "$root/$r" log -1 --format='%h %s')"
+    rm -rf "$root/$r/build"
 done
+DRV=$root/win98-drivers/build
+APP=$root/win98-apps/build
+# only the folders Setup installs from; they do not depend on each other, so
+# they are built at the same time
+jobs=
+part() {
+    (cd "$root/$1" && ./build.sh "$2") > "$b/$1-$2.log" 2>&1 &
+    jobs="$jobs $!:$1-$2"
+}
+for p in cards camera laptop network bluetooth; do part win98-drivers $p; done
+for p in camera laptop network bluetooth; do part win98-apps $p; done
+bad=0
+for j in $jobs; do
+    if wait "${j%%:*}"; then
+        echo "   built ${j#*:}"
+    else
+        echo "${j#*:} did not build:" >&2
+        tail -30 "$b/${j#*:}.log" >&2
+        bad=1
+    fi
+done
+[ $bad = 0 ] || exit 1
+# Network Tray and its VxD come from two repositories and must fit
+NETVXD=W98WIFI.VXD
+grep -aq "$NETVXD" "$APP/network/NETTRAY.EXE" || {
+    echo "NETTRAY.EXE in win98-apps does not use $NETVXD: see \"Taking newer drivers and programs\" in README.md" >&2
+    exit 1
+}
 
 echo "== System"
 s=$b/sys
@@ -55,7 +81,7 @@ mkdir -p "$G" "$R/System-Devices" "$R/Ricoh-SD" "$R/Webcam" "$R/Memory-Stick" \
 "$root/setup/build.sh" "$S"
 # one folder per program, with the DLL and VxD it uses
 mkdir -p "$G/Network-Tray" "$G/BtTray" "$G/Camera" "$G/Laptop-Manager/Samsung-N150" "$G/FnKeys"
-cp "$APP/network/NETTRAY.EXE" "$DRV/network/W98WIFI.VXD" "$G/Network-Tray/"
+cp "$APP/network/NETTRAY.EXE" "$DRV/network/$NETVXD" "$G/Network-Tray/"
 cp "$APP/bluetooth/BTTRAY.EXE" "$G/BtTray/"
 cp "$APP/camera/CAMERA.EXE" "$G/Camera/"
 cp "$APP/laptop/LAPMGR.EXE" "$DRV/laptop/W98CPU.VXD" "$G/Laptop-Manager/"
