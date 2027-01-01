@@ -219,9 +219,16 @@ builds Setup and runs its host tests, builds our drivers and programs in
     dist/WIN98PC/                        what goes on the USB stick
     release/win98pc-<VERSION>.zip        the same, as one archive
 
-Needs `clang`, `python3`, `perl`, `openssl`, `zip` and `mingw-w64`
-(macOS with Homebrew, or Ubuntu as in `.github/workflows/build.yml`). The
-version comes from the `VERSION` file. The same commit on the same toolchain
+Releases and GitHub's builds use
+
+    ./docker-build.sh
+
+which does the same in a container with exact compiler versions (GCC 16.2, clang 21)
+and needs only Docker. It gives the same files on a Mac, on Linux and on GitHub.
+`./build.sh` alone uses the compilers installed here: `clang`, `python3`, `perl`,
+`openssl`, `zip` and `mingw-w64`; another compiler version gives other files.
+
+The version comes from the `VERSION` file. The same commit on the same toolchain
 gives the same archives byte for byte.
 
 Setup's host tests (`setup/tests/`) are three: the device scan's
@@ -243,11 +250,11 @@ newer. By hand:
     ./build.sh
     git add win98-drivers win98-apps
 
-Merge it after the package has run on a laptop. Try the one GitHub built (the
-build's artifact): its compiler is another version than a Mac's, so its files
-are not always the same, byte for byte.
+Merge it after the package has run on a laptop: the one GitHub built (the build's
+artifact), or the same from `./docker-build.sh`.
 
-They are now on the last commits **before `W98NET.VXD`**: the Network Tray there, with
+They are now on the last commits **before `W98NET.VXD`** (win98-drivers on its branch
+`before-w98net`, which only adds a fixed link order): the Network Tray there, with
 `W98WIFI.VXD`, has worked on the VAIO; the new one has not run on a laptop yet. The
 build stops if only one of the two is moved past that. To take the new pair, move
 both submodules, change `W98WIFI.VXD` to `W98NET.VXD` in `build.sh` and
@@ -259,7 +266,8 @@ both submodules, change `W98WIFI.VXD` to `W98NET.VXD` in `build.sh` and
   because Setup then only replaces the driver's files.
 - The Samsung N150's video decoder (Broadcom Crystal HD) has a driver in
   win98-drivers now, but Setup does not install it and still calls it "no Windows
-  98 driver". It needs Broadcom's firmware, which is not ours to ship.
+  98 driver". It needs Broadcom's firmware, which
+  may be passed on with Broadcom's licence text; adding both is still to do.
 
 ## Debugging
 
