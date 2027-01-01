@@ -1,4 +1,4 @@
-# win98-setup: Windows 98 SE on PCs and laptops
+# win98-setup: Windows 98 SE on PCs and laptops <a href="https://buymeacoffee.com/retrokingarthur"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="32"></a>
 
 Drivers, programs and a Setup that make a computer's devices work under
 Windows 98 SE.
