@@ -63,7 +63,7 @@ static const struct { const char *ids, *name; } null_devices[] = {
     { "PCI 8086:27DA", "Intel(R) 82801G (ICH7 Family) SMBus Controller - 27DA" },
     { "PCI 8086:27A6", "Intel(R) GMA 950 secondary display function" },
     { "PCI 8086:A012", "Intel(R) GMA 3150 secondary display function" },
-    { "PCI 14E4:1615", "Broadcom Crystal HD Video Decoder (no Windows 98 driver)" },
+    { "PCI 14E4:1615", "Broadcom Crystal HD Video Decoder" },
 };
 
 /* the graphics chips Velocity9x is installed for, and each one's second PCI
@@ -463,6 +463,18 @@ int plan_fixes(const struct scan_result *r, struct fix *out, int max)
                 continue;
             }
         }
+        /* The video decoder: a DirectShow filter that reaches the chip through its
+         * own VxD, so Device Manager shows no driver for it and whether it is
+         * installed is known from its record alone. The device gets its name below. */
+        if (eq_ci(ids, "PCI 14E4:1615")) {
+            f = add(out, &n, max, FX_VIDEO, i, 1);
+            if (!f)
+                break;
+            FMT(f->title, "Install the video decoder driver (Crystal HD)");
+            FMT(f->detail, "Plays H.264 video up to 1920x1080 on the Broadcom Crystal HD chip, which takes the "
+                "work off the processor. For Windows Media Player and other DirectShow players; AVI files only, "
+                "since Windows 98 cannot open MP4 and MKV files.");
+        }
         /* devices that need no driver: their proper name, so they are not unknown */
         null_name = ids[0] ? fix_null_name(ids) : 0;
         if (null_name && !already_named(d)) {
@@ -623,7 +635,7 @@ int plan_fixes(const struct scan_result *r, struct fix *out, int max)
         else if (fix_reader_letter(d))
             kind = FX_DRIVE_LETTER;         /* without its letter it is planned above */
         for (j = 0; j < n; j++)
-            if (out[j].dev == i)
+            if (out[j].dev == i && out[j].kind != FX_VIDEO)     /* that one is beside its name */
                 kind = -1;                  /* planned above: it needs the driver */
         if (kind < 0 || (f = add(out, &n, max, kind, i, 0)) == 0)
             continue;

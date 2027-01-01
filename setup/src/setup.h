@@ -5,7 +5,7 @@
 #include <windows.h>
 
 /* the files of the release (Programs\, Drivers\): payload() reads them.
- * 201-225 are in drvinst.h */
+ * 201-229 are in drvinst.h */
 /* the version, from the VERSION file (setup/build.sh passes it) */
 #ifndef VERSION
 #define VERSION "0.0"

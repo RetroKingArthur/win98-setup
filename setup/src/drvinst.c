@@ -376,6 +376,13 @@ static int fix_name_only(const struct dev *d, char *result)
     }
     if (dev_fine(d) && !lstrcmpiA(d->cls, "System") &&
         !lstrcmpiA(d->provider, PROVIDER)) {
+        if (d->driver[0] && lstrcmpA(d->desc, fix_null_name(ids))) {    /* by another version, as something else */
+            char k[600];
+            enum_key(k, d->key);
+            reg_set(k, "DeviceDesc", fix_null_name(ids));
+            class_key(k, d->driver);
+            reg_set(k, "DriverDesc", fix_null_name(ids));
+        }
         lstrcpyA(result, "named");          /* named already: nothing to set up again */
         return 1;
     }
@@ -1034,6 +1041,61 @@ static void v9x_undo(void)
         }
 }
 
+/* ------------------------------------------------------------ video decoder */
+
+/* The Crystal HD chip's driver is not a device driver to Windows: W98CHD.AX is
+ * a DirectShow filter, which players find in the registry, and it opens
+ * W98CHD.VXD and the firmware from its own folder. So: the files in a folder
+ * of their own, and the filter registers itself, as REGSVR32 does. */
+static const struct { int res; const char *name; } chd_files[] = {
+    { RES_CHD_AX, "W98CHD.AX" }, { RES_CHD_VXD, "W98CHD.VXD" },
+    { RES_CHD_FW, "BCM70015.FW" }, { RES_CHD_FW_TXT, "BCM70015.TXT" },
+};
+#define NCHD ((int)(sizeof(chd_files) / sizeof(chd_files[0])))
+
+static void chd_dir(char *out)
+{
+    GetSystemDirectoryA(out, MAX_PATH);
+    cat(out, "\\W98CHD", MAX_PATH);
+}
+
+/* calls DllRegisterServer or DllUnregisterServer of the filter */
+static int chd_call(const char *function)
+{
+    typedef HRESULT (WINAPI *call_t)(void);
+    char p[MAX_PATH];
+    HMODULE m;
+    call_t f;
+    int ok;
+    chd_dir(p);
+    cat(p, "\\W98CHD.AX", MAX_PATH);
+    m = LoadLibraryA(p);
+    if (!m)
+        return 0;
+    f = (call_t)(void *)GetProcAddress(m, function);
+    ok = f && f() >= 0;
+    FreeLibrary(m);
+    return ok;
+}
+
+static int fix_video(char *result)
+{
+    char dir[MAX_PATH];
+    int i;
+    chd_dir(dir);
+    for (i = 0; i < NCHD; i++)
+        if (!install_file(chd_files[i].res, dir, chd_files[i].name, "video decoder driver")) {
+            wsprintfA(result, "%s could not be copied to SYSTEM\\W98CHD", chd_files[i].name);
+            return 0;
+        }
+    if (!chd_call("DllRegisterServer")) {
+        lstrcpyA(result, "W98CHD.AX could not be registered with DirectShow");
+        return 0;
+    }
+    lstrcpyA(result, "installed");
+    return 1;
+}
+
 /* ------------------------------------------------------------ AUTOEXEC.BAT */
 
 static int up(int c) { return c >= 'a' && c <= 'z' ? c - 32 : c; }
@@ -1317,6 +1379,7 @@ int fix_apply(const struct fix *f, const struct scan_result *r, char *result, in
     case FX_DISPLAY:        ok = fix_display(d, res); break;
     case FX_DISK:           ok = fix_disk(d, res); break;
     case FX_DISK_NAME:      ok = fix_disk_name(d, res); break;
+    case FX_VIDEO:          ok = fix_video(res); break;
     default:                lstrcpyA(res, "nothing to do"); break;
     }
     lstrcpynA(result, res, len);
@@ -1436,7 +1499,7 @@ void fixes_end(void)
  *              file, or was set up from the INF)
  *   Devices    devices it changed that have neither (Enum keys, ";" between)
  *   Undo       what else to put back: "autoexec", "disks", "touchpad", "display",
- *              "idedisk", "diskname"
+ *              "idedisk", "diskname", "video"
  * drivers_uninstall() undoes an install from its record alone, so a later
  * Setup removes what an earlier one installed without knowing that version;
  * driver_record() deletes the files a new record no longer lists. */
@@ -1445,10 +1508,11 @@ void fixes_end(void)
 static const struct drvdef {
     const char *id;                 /* the record's key name: never change it */
     const char *sys;                /* the driver file, or 0 */
-    char dir;                       /* its folder: S SYSTEM, I SYSTEM\IOSUBSYS, D SYSTEM32\DRIVERS */
+    char dir;                       /* its folder: S SYSTEM, I SYSTEM\IOSUBSYS, D SYSTEM32\DRIVERS,
+                                       V SYSTEM\W98CHD */
     const char *inf;                /* its INF in INF\OTHER, or 0 */
     const char *undo;
-    const char *more;               /* its other files, all in SYSTEM (";" between), or 0 */
+    const char *more;               /* its other files (";" between), or 0: in SYSTEM, V: with sys */
 } defs[] = {
     { "SD",          "RICOHSD.MPD", 'I', "RICOHSD.INF",  "disks" },
     { "MemoryStick", "RICOHMS.MPD", 'I', "RICOHMS.INF",  "disks" },
@@ -1459,6 +1523,8 @@ static const struct drvdef {
       "V9XMINI.VXD;V9XSETP.DLL;V9XHAL.DLL;V9XGL.DLL;ATI3DCIF.DLL;V9XTRACE.EXE;V9XUPD.EXE;GLIDE2X.DLL;GLIDE3X.DLL" },
     { "WiFi",        "W98ATH.SYS",  'S', "W98ATH.INF",   0 },
     { "Bluetooth",   "W98BT.SYS",   'D', "W98BT.INF",    0 },
+    { "Video",       "W98CHD.AX",   'V', 0,              "video",     /* CHDFILT.TXT: the filter's log */
+      "W98CHD.VXD;BCM70015.FW;BCM70015.TXT;CHDFILT.TXT" },
     { "Panel",       0,             0,   "VAIOLCD.INF",  0 },
     { "Names",       0,             0,   "SYSNUL98.INF", 0 },
     { "Touchpad",    0,             0,   0,              "touchpad" },
@@ -1478,6 +1544,7 @@ static const char *kind_id(int kind)
     case FX_WIFI:           return "WiFi";
     case FX_AUDIO:          return "Audio";
     case FX_DISPLAY:        return "Display";
+    case FX_VIDEO:          return "Video";
     case FX_PANEL:          return "Panel";
     case FX_NAME_ONLY:      return "Names";
     case FX_TOUCHPAD:       return "Touchpad";
@@ -1526,6 +1593,8 @@ static void def_files(const struct drvdef *d, char *out)
         if (d->dir == 'D') {
             GetWindowsDirectoryA(p, MAX_PATH);
             cat(p, "\\SYSTEM32\\DRIVERS", MAX_PATH);
+        } else if (d->dir == 'V') {
+            chd_dir(p);
         } else {
             GetSystemDirectoryA(p, MAX_PATH);
             if (d->dir == 'I')
@@ -1538,7 +1607,8 @@ static void def_files(const struct drvdef *d, char *out)
     if (d->more) {
         const char *q;
         char one[64];
-        GetSystemDirectoryA(p, MAX_PATH);
+        if (d->dir != 'V')
+            GetSystemDirectoryA(p, MAX_PATH);
         for (q = d->more; (q = list_next(q, one, sizeof(one))) != 0;) {
             /* a Glide DLL only when it is Velocity9x's: another card's stays where it is */
             if (starts_ci(one, "GLIDE") && glide_there(one, 0) != 1)
@@ -1854,6 +1924,8 @@ static void record_undo(const char *id)
         disk_undo();
     if (!lstrcmpA(undo, "diskname"))
         disk_name_undo();
+    if (!lstrcmpA(undo, "video"))
+        chd_call("DllUnregisterServer");        /* before its file goes */
     reg_str(key, "Files", list, sizeof(list));
     for (p = list; (p = list_next(p, one, sizeof(one))) != 0;)
         remove_file(one);
@@ -1891,6 +1963,8 @@ void drivers_uninstall(void)
         for (q = p; (q = list_next(q, one, sizeof(one))) != 0;)
             remove_file(one);
     }
+    chd_dir(p);
+    RemoveDirectoryA(p);                        /* stays if a file in it is in use */
     delete_tree(REG_DRV);
     fixes_end();
     GetWindowsDirectoryA(p, MAX_PATH);          /* the driver database: Windows builds it again */

@@ -48,7 +48,7 @@ part() {
     (cd "$root/$1" && ./build.sh "$2") > "$b/$1-$2.log" 2>&1 &
     jobs="$jobs $!:$1-$2"
 }
-for p in cards camera laptop network bluetooth; do part win98-drivers $p; done
+for p in cards camera laptop network bluetooth video; do part win98-drivers $p; done
 for p in camera laptop network bluetooth; do part win98-apps $p; done
 bad=0
 for j in $jobs; do
@@ -77,7 +77,8 @@ S=$dist/WIN98PC
 R=$S/Drivers
 G=$S/Programs
 mkdir -p "$G" "$R/System-Devices" "$R/Ricoh-SD" "$R/Webcam" "$R/Memory-Stick" \
-         "$R/Ethernet" "$R/Wi-Fi-Atheros-AR9285" "$R/Bluetooth" "$R/Audio-HDA" "$R/Display-Velocity9x"
+         "$R/Ethernet" "$R/Wi-Fi-Atheros-AR9285" "$R/Bluetooth" "$R/Audio-HDA" "$R/Display-Velocity9x" \
+         "$R/Video-Crystal-HD"
 "$root/setup/build.sh" "$S"
 # one folder per program, with the DLL and VxD it uses
 mkdir -p "$G/Network-Tray" "$G/BtTray" "$G/Camera" "$G/Laptop-Manager/Samsung-N150" "$G/FnKeys"
@@ -107,6 +108,16 @@ mv "$R/Display-Velocity9x/LICENSE" "$R/Display-Velocity9x/LICENSE.TXT"
 crlf "$v9x/SOURCE.TXT" "$R/Display-Velocity9x/SOURCE.TXT"
 cp "$DRV/network/wifi/W98ATH.SYS" "$DRV/network/wifi/W98ATH.INF" "$DRV/network/wifi/ATHLOOK.EXE" "$R/Wi-Fi-Atheros-AR9285/"
 cp "$DRV/bluetooth/W98BT.SYS" "$DRV/bluetooth/W98BT.INF" "$R/Bluetooth/"
+# the video decoder (GPL 2) with Broadcom's firmware for the chip, and a small
+# player to try it (Setup does not install the player): see firmware/crystal-hd/README.md
+chd=$R/Video-Crystal-HD
+fw=$root/firmware/crystal-hd
+cp "$DRV/video/W98CHD.AX" "$DRV/video/W98CHD.VXD" "$DRV/video/CHDPLAY.EXE" "$chd/"
+cp "$fw/bcm70015fw.bin" "$chd/BCM70015.FW"
+crlf "$fw/LICENSE" "$chd/BCM70015.TXT"
+crlf "$root/win98-drivers/video/LICENSE" "$chd/LICENSE.TXT"
+sed "s/@COMMIT@/$(git -C "$root/win98-drivers" rev-parse HEAD)/" "$fw/SOURCE.TXT" > "$b/chd-source.txt"
+crlf "$b/chd-source.txt" "$chd/SOURCE.TXT"
 crlf "$root/setup/README.TXT" "$S/README.TXT"
 crlf "$root/LICENSE" "$S/LICENSE.TXT"
 

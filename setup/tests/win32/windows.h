@@ -15,6 +15,10 @@ typedef void *HGLOBAL;
 typedef void *HWND;
 typedef struct fake_key *HKEY;
 typedef const char *LPCSTR;
+typedef int HRESULT;
+typedef void *HMODULE;
+typedef int (*FARPROC)(void);
+#define WINAPI
 
 #define FALSE 0
 #define TRUE 1
@@ -72,6 +76,7 @@ BOOL DeleteFileA(const char *path);
 DWORD GetFileAttributesA(const char *path);
 BOOL SetFileAttributesA(const char *path, DWORD attr);
 BOOL CreateDirectoryA(const char *path, void *sec);
+BOOL RemoveDirectoryA(const char *path);
 HANDLE FindFirstFileA(const char *pattern, WIN32_FIND_DATAA *fd);
 BOOL FindNextFileA(HANDLE h, WIN32_FIND_DATAA *fd);
 BOOL FindClose(HANDLE h);
@@ -79,6 +84,9 @@ BOOL FindClose(HANDLE h);
 HGLOBAL GlobalAlloc(UINT flags, DWORD size);
 HGLOBAL GlobalFree(HGLOBAL p);
 DWORD GetTickCount(void);
+HMODULE LoadLibraryA(const char *path);
+FARPROC GetProcAddress(HMODULE m, const char *name);
+BOOL FreeLibrary(HMODULE m);
 BOOL CreateProcessA(const char *app, char *cmd, void *pa, void *ta, BOOL inherit, DWORD flags, void *env,
                     const char *dir, STARTUPINFOA *si, PROCESS_INFORMATION *pi);
 DWORD MsgWaitForMultipleObjects(DWORD n, const HANDLE *h, BOOL all, DWORD ms, DWORD mask);

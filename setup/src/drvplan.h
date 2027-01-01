@@ -21,6 +21,7 @@ enum fix_kind {
     FX_WIFI,            /* W98ATH.SYS for the Wi-Fi card (win98-drivers' open driver) */
     FX_DISK,            /* the IDE channel's setting that lets Windows' own driver take the disk */
     FX_DISK_NAME,       /* the disk's own model name instead of "GENERIC IDE  DISK TYPE95" */
+    FX_VIDEO,           /* W98CHD.AX, the DirectShow decoder for the Crystal HD chip */
     FX_BT_SETUP         /* the Bluetooth radio does not use W98BT.SYS (bt.c installs it) */
 };
 
