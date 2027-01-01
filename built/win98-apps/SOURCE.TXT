@@ -1,0 +1,7 @@
+Built from https://github.com/RetroKingArthur/win98-apps.git
+Commit: 09b2d3d1fa74e3966aa99c14919cc90f3020ad11
+Date: 2027-01-01
+Subject: Add Network Tray and BtTray from win98-net (#4)
+
+with its build.sh. The same commit builds these files byte for byte;
+./update.sh --check win98-apps compares them.

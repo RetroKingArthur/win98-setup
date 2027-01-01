@@ -1,0 +1,7 @@
+Built from https://github.com/RetroKingArthur/win98-drivers.git
+Commit: 4411f05eb6cb886cc3a39cfc49ebaac6cfec1f4e
+Date: 2027-01-01
+Subject: Add the Bluetooth driver from win98-net (#5)
+
+with its build.sh. The same commit builds these files byte for byte;
+./update.sh --check win98-drivers compares them.
