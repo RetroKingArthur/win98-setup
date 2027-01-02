@@ -778,6 +778,7 @@ int main(int argc, char **argv)
         dev_classify(&h[2]);
         strcpy(h[3].key, "ESDI\\GENERIC_IDE__DISK_TYPE95_\\MF&CHILD0000&PCI&VEN_8086&DEV_27C0");
         strcpy(h[3].cls, "DiskDrive");
+        strcpy(h[3].desc, "GENERIC IDE  DISK TYPE95");
         strcpy(h[3].driver, "DiskDrive\\0004");
         h[3].has_driver_key = 1;
         dev_classify(&h[3]);
@@ -790,6 +791,14 @@ int main(int argc, char **argv)
         CHECK(!disk_ahci_dos(&rd));
         h[3].present = 1;                                   /* the driver has a drive there: leave it */
         CHECK(plan_fixes(&rd, f, FIX_MAX) == 0);
+        strcpy(h[3].model, "SAMSUNG HM160HI");              /* it said what it is */
+        CHECK(plan_fixes(&rd, f, FIX_MAX) == 1 && f[0].kind == FX_DISK_NAME && f[0].dev == 3 && f[0].want &&
+              !strcmp(f[0].title, "Name: SAMSUNG HM160HI"));
+        strcpy(h[3].desc, "SAMSUNG HM160HI");               /* named: offered again, not ticked */
+        CHECK(plan_fixes(&rd, f, FIX_MAX) == 1 && f[0].kind == FX_DISK_NAME && f[0].installed && !f[0].want);
+        strcpy(h[3].model, "AN SSD");                       /* another disk in its place */
+        CHECK(plan_fixes(&rd, f, FIX_MAX) == 1 && f[0].kind == FX_DISK_NAME && !f[0].installed && f[0].want);
+        h[3].model[0] = 0;
         h[3].present = 0;
         h[0].problem = 10;                                  /* the channel itself does not work */
         CHECK(plan_fixes(&rd, f, FIX_MAX) == 0);

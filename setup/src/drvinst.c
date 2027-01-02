@@ -656,6 +656,67 @@ static void disk_undo(void)
     }
 }
 
+/* The name Windows gave a disk is its "Manufacturer" and "ProductId" put
+ * together, which stay: so the undo needs no copy of it. What Setup wrote is
+ * kept beside it (REG_OURS), so that only our own name is taken back. */
+#define REG_OURS "WIN98PC.Name"
+
+static void name_disk(const char *ek, const char *name)
+{
+    char drv[128], ck[600];
+    reg_set(ek, "DeviceDesc", name);
+    if (reg_str(ek, "Driver", drv, sizeof(drv))) {
+        class_key(ck, drv);
+        reg_set(ck, "DriverDesc", name);
+    }
+}
+
+static int fix_disk_name(const struct dev *d, char *result)
+{
+    char ek[600];
+    enum_key(ek, d->key);
+    if (!d->model[0] || !key_exists(ek)) {
+        lstrcpyA(result, "its registry entry was not found");
+        return 0;
+    }
+    name_disk(ek, d->model);
+    reg_set(ek, REG_OURS, d->model);
+    lstrcpyA(result, "named");
+    return 1;
+}
+
+static void disk_name_undo(void)
+{
+    char id[200], in[200], idk[600], ik[600], ours[64], now[128], was[128], product[64];
+    HKEY e, k;
+    DWORD i, j;
+    if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, REG_ENUM "\\ESDI", 0, KEY_READ, &e) != ERROR_SUCCESS)
+        return;
+    for (i = 0; RegEnumKeyA(e, i, id, sizeof(id)) == ERROR_SUCCESS; i++) {
+        join(idk, REG_ENUM "\\ESDI", id);
+        if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, idk, 0, KEY_READ, &k) != ERROR_SUCCESS)
+            continue;
+        for (j = 0; RegEnumKeyA(k, j, in, sizeof(in)) == ERROR_SUCCESS; j++) {
+            HKEY d;
+            join(ik, idk, in);
+            if (!reg_str(ik, REG_OURS, ours, sizeof(ours)))
+                continue;
+            reg_str(ik, "DeviceDesc", now, sizeof(now));
+            reg_str(ik, "Manufacturer", was, sizeof(was));
+            reg_str(ik, "ProductId", product, sizeof(product));
+            cat(was, product, sizeof(was));
+            if (was[0] && !lstrcmpA(now, ours))
+                name_disk(ik, was);
+            if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, ik, 0, KEY_ALL_ACCESS, &d) == ERROR_SUCCESS) {
+                RegDeleteValueA(d, REG_OURS);
+                RegCloseKey(d);
+            }
+        }
+        RegCloseKey(k);
+    }
+    RegCloseKey(e);
+}
+
 /* the camera test driver W98CAM.SYS on the whole USB camera */
 /* runs one section of a Windows INF (C:\WINDOWS\INF\<inf>) with Windows'
  * own installer, as an INF's Needs= would; waits for it, keeping our window
@@ -1255,6 +1316,7 @@ int fix_apply(const struct fix *f, const struct scan_result *r, char *result, in
     case FX_AUDIO:          ok = fix_audio(d, r, res); break;
     case FX_DISPLAY:        ok = fix_display(d, res); break;
     case FX_DISK:           ok = fix_disk(d, res); break;
+    case FX_DISK_NAME:      ok = fix_disk_name(d, res); break;
     default:                lstrcpyA(res, "nothing to do"); break;
     }
     lstrcpynA(result, res, len);
@@ -1374,7 +1436,7 @@ void fixes_end(void)
  *              file, or was set up from the INF)
  *   Devices    devices it changed that have neither (Enum keys, ";" between)
  *   Undo       what else to put back: "autoexec", "disks", "touchpad", "display",
- *              "idedisk"
+ *              "idedisk", "diskname"
  * drivers_uninstall() undoes an install from its record alone, so a later
  * Setup removes what an earlier one installed without knowing that version;
  * driver_record() deletes the files a new record no longer lists. */
@@ -1402,6 +1464,7 @@ static const struct drvdef {
     { "Touchpad",    0,             0,   0,              "touchpad" },
     { "Letters",     0,             0,   0,              0 },
     { "Disk",        0,             0,   0,              "idedisk" },
+    { "DiskName",    0,             0,   0,              "diskname" },
 };
 #define NDEFS ((int)(sizeof(defs) / sizeof(defs[0])))
 
@@ -1420,6 +1483,7 @@ static const char *kind_id(int kind)
     case FX_TOUCHPAD:       return "Touchpad";
     case FX_DRIVE_LETTER:   return "Letters";
     case FX_DISK:           return "Disk";
+    case FX_DISK_NAME:      return "DiskName";
     }
     return 0;
 }
@@ -1788,6 +1852,8 @@ static void record_undo(const char *id)
         v9x_undo();
     if (!lstrcmpA(undo, "idedisk"))
         disk_undo();
+    if (!lstrcmpA(undo, "diskname"))
+        disk_name_undo();
     reg_str(key, "Files", list, sizeof(list));
     for (p = list; (p = list_next(p, one, sizeof(one))) != 0;)
         remove_file(one);

@@ -46,6 +46,7 @@ struct dev {
     char builtin[128];      /* VxDs not found as files: normally built into VMM32.VXD */
     char installed[200];    /* the driver files found: "RICOHSD.MPD 15828 bytes 11-23-2026" */
     char letters[120];      /* drive-letter values of a disk device, as stored (name=value ...) */
+    char model[44];         /* the disk's own name ("SAMSUNG HM160HI"): only the first disk on ESDI_506.PDR */
     int no_cmos;            /* its key has NoCMOSorFDPT (see disk_channel in drvplan.h) */
     char drvstat[400];      /* status values our drivers write (W98CAM.*), name=value ... */
     /* the judgement */

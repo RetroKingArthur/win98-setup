@@ -12,6 +12,7 @@
 #include <strmif.h>
 #include <vfw.h>
 #include "scan.h"
+#include "drvplan.h"
 
 #define REG_DYN     "Config Manager\\Enum"
 #define REG_ENUM    "Enum"
@@ -252,6 +253,42 @@ static void read_drvstat(const char *key, char *out, int max)
     RegCloseKey(k);
 }
 
+/* The first disk's model, from the disk itself: IDENTIFY DEVICE through
+ * Windows' SMARTVSD.VXD. Reads only. out holds 41 bytes. */
+static void read_model(char *out)
+{
+#pragma pack(push, 1)
+    static struct { DWORD size; BYTE regs[8], drive, res[19], buf[1]; } in;
+    static struct { DWORD size; BYTE status[12], id[512]; } data;
+#pragma pack(pop)
+    static BYTE ver[24];        /* zeroed: with a buffer on the stack the N150 refused the call */
+    DWORD n;
+    int i, l = 0;
+    HANDLE h = CreateFileA("\\\\.\\SMARTVSD", 0, 0, 0, CREATE_NEW, 0, 0);
+    out[0] = 0;
+    if (h == INVALID_HANDLE_VALUE)
+        return;
+    ZeroMemory(&in, sizeof(in));
+    ZeroMemory(&data, sizeof(data));
+    in.size = 512;
+    in.regs[1] = in.regs[2] = 1;
+    in.regs[5] = 0xA0;                              /* drive 0 */
+    in.regs[6] = 0xEC;                              /* IDENTIFY DEVICE */
+    if (DeviceIoControl(h, 0x74080, 0, 0, ver, sizeof(ver), &n, 0) &&                  /* SMART_GET_VERSION */
+        DeviceIoControl(h, 0x7C088, &in, sizeof(in) - 1, &data, sizeof(data), &n, 0))  /* SMART_RCV_DRIVE_DATA */
+        for (i = 0; i < 40; i++) {
+            char c = (char)data.id[54 + (i ^ 1)];   /* two characters per word, swapped */
+            if (c > ' ' && c < 127)
+                out[l++] = c;
+            else if (l && out[l - 1] != ' ')
+                out[l++] = ' ';
+        }
+    while (l && out[l - 1] == ' ')
+        l--;
+    out[l] = 0;
+    CloseHandle(h);
+}
+
 static void read_device(struct dev *d)
 {
     char key[300], cls[300];
@@ -265,6 +302,8 @@ static void read_device(struct dev *d)
     reg_str(HKEY_LOCAL_MACHINE, key, "Mfg", d->mfg, sizeof(d->mfg));
     reg_num(HKEY_LOCAL_MACHINE, key, "ConfigFlags", &d->config_flags);
     read_letters(key, d->letters, sizeof(d->letters));
+    if (d->present && !lstrcmpiA(d->cls, "DiskDrive") && first_disk(d->key) && reg_has(HKEY_LOCAL_MACHINE, key, "IDEMaster"))
+        read_model(d->model);
     d->no_cmos = reg_has(HKEY_LOCAL_MACHINE, key, "NoCMOSorFDPT");
     d->drvstat[0] = 0;
     read_drvstat(key, d->drvstat, sizeof(d->drvstat));

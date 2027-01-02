@@ -20,6 +20,7 @@ enum fix_kind {
     FX_DISPLAY,         /* the graphics chip (GMA 950): Velocity9x, a driver by Michael Dale */
     FX_WIFI,            /* W98ATH.SYS for the Wi-Fi card (win98-drivers' open driver) */
     FX_DISK,            /* the IDE channel's setting that lets Windows' own driver take the disk */
+    FX_DISK_NAME,       /* the disk's own model name instead of "GENERIC IDE  DISK TYPE95" */
     FX_BT_SETUP         /* the Bluetooth radio does not use W98BT.SYS (bt.c installs it) */
 };
 
@@ -99,6 +100,8 @@ char fix_reader_letter(const struct dev *d);
  * the channel's key makes the driver ask the disk itself. It is an addition of
  * the ESDI_506.PDR and ATAPCIBM.INF that QuickInstall installs. */
 int disk_channel(const struct dev *d);
+/* a drive on that first channel, by its key */
+int first_disk(const char *key);
 /* C: goes through DOS because the SATA controller is in AHCI mode: only the
  * BIOS can change that */
 int disk_ahci_dos(const struct scan_result *r);

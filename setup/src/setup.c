@@ -1170,13 +1170,14 @@ static void detect_installed(void)
     for (i = 0; i < nfixes; i++) {
         inst.fix[i] = rec_state(fix_recorded(&fixes[i], &scan, inst.fix_ver[i], sizeof(inst.fix_ver[i])),
                                 inst.fix_ver[i]);
-        /* The two network adapters (and the disk's setting, lost when the BIOS
-         * gives the controller another mode) are the exception to "the records say what
+        /* The two network adapters (and the disk's setting and name, lost when the
+         * BIOS gives the controller another mode or the disk is changed) are the exception to "the records say what
          * is installed": a record of this version does not help an adapter
          * that Windows did not set up with the driver at the restart (or that
          * someone gave another driver since). The plan saw the adapter itself;
          * where it wants the driver put in, the row is offered and ticked. */
-        if ((fixes[i].kind == FX_WIFI || fixes[i].kind == FX_ETH || fixes[i].kind == FX_DISK) && fixes[i].recommended &&
+        if ((fixes[i].kind == FX_WIFI || fixes[i].kind == FX_ETH || fixes[i].kind == FX_DISK ||
+             fixes[i].kind == FX_DISK_NAME) && fixes[i].recommended &&
             inst.fix[i] == CS_DONE)
             inst.fix[i] = CS_NEW;
         fixes[i].installed = inst.fix[i] != CS_NEW;
