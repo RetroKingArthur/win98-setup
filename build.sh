@@ -112,10 +112,11 @@ cp "$DRV/bluetooth/W98BT.SYS" "$DRV/bluetooth/W98BT.INF" "$R/Bluetooth/"
 # player to try it (Setup does not install the player): see firmware/crystal-hd/README.md
 chd=$R/Video-Crystal-HD
 fw=$root/firmware/crystal-hd
-cp "$DRV/video/W98CHD.AX" "$DRV/video/W98CHD.VXD" "$DRV/video/CHDPLAY.EXE" "$chd/"
+cp "$DRV/video/W98CHD.AX" "$DRV/video/W98FILE.AX" "$DRV/video/W98CHD.VXD" "$DRV/video/CHDPLAY.EXE" "$chd/"
 cp "$fw/bcm70015fw.bin" "$chd/BCM70015.FW"
 crlf "$fw/LICENSE" "$chd/BCM70015.TXT"
 crlf "$root/win98-drivers/video/LICENSE" "$chd/LICENSE.TXT"
+crlf "$root/win98-drivers/video/splitter/ffmpeg/COPYING.LGPLv2.1" "$chd/LGPL.TXT"
 sed "s/@COMMIT@/$(git -C "$root/win98-drivers" rev-parse HEAD)/" "$fw/SOURCE.TXT" > "$b/chd-source.txt"
 crlf "$b/chd-source.txt" "$chd/SOURCE.TXT"
 crlf "$root/setup/README.TXT" "$S/README.TXT"

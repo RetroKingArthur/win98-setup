@@ -20,7 +20,7 @@ int fake_file_count(const char *dir);                   /* files in a folder */
 extern int fake_stale_handle_uses;
 /* INF sections run with Windows' own installer (run_inf_section) */
 extern int fake_processes;
-/* a DLL's DllRegisterServer / DllUnregisterServer: the path last registered
+/* a DLL's DllRegisterServer / DllUnregisterServer: the paths registered, each with ";"
  * ("" = none), DLLs still loaded, and a switch that makes registering fail */
 extern char fake_registered[];
 extern int fake_dlls_loaded, fake_register_fails;

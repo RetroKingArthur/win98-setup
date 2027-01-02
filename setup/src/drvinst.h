@@ -35,6 +35,7 @@
 #define RES_CHD_VXD     227
 #define RES_CHD_FW      228
 #define RES_CHD_FW_TXT  229
+#define RES_CHD_FILE    230     /* opens MP4, MOV and MKV files */
 const BYTE *payload(int id, DWORD *size);
 void remove_file(const char *path);     /* now, or at the restart if in use (also the linking program's) */
 /* copies a file of the release; one in use is swapped in at the restart. 0 = failed */

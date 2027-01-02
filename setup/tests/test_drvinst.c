@@ -1026,7 +1026,7 @@ static void test_disk_name(void)
 static void test_video(void)
 {
 #define CHD SYS "W98CHD\\"
-    static const char *const names[] = { "W98CHD.AX", "W98CHD.VXD", "BCM70015.FW", "BCM70015.TXT" };
+    static const char *const names[] = { "W98CHD.AX", "W98FILE.AX", "W98CHD.VXD", "BCM70015.FW", "BCM70015.TXT" };
     static const char key[] = "PCI\\VEN_14E4&DEV_1615&SUBSYS_161514E4&REV_00\\00E100";
     static const char *const old = "Broadcom Crystal HD Video Decoder (no Windows 98 driver)";
     struct scan_result r;
@@ -1052,9 +1052,9 @@ static void test_video(void)
 
     CHECK(fix_apply(&f, &r, res, sizeof(res)) && !strcmp(res, "installed"));
     fix_record(&f, &r, VERSION);
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < 5; i++)
         CHECK(has(CHD, names[i]));
-    CHECK(!strcmp(fake_registered, CHD "W98CHD.AX") && !fake_dlls_loaded);
+    CHECK(!strcmp(fake_registered, CHD "W98CHD.AX;" CHD "W98FILE.AX;") && !fake_dlls_loaded);
     CHECK(fix_recorded(&f, &r, ver, sizeof(ver)) && !strcmp(ver, VERSION));
     CHECK(!strcmp(fake_reg_get(REC "Video", "Undo"), "video"));
     CHECK(strstr(fake_reg_get(REC "Video", "Files"), CHD "BCM70015.FW") != 0);
@@ -1082,8 +1082,9 @@ static void test_video(void)
     CHECK(!strcmp(fake_reg_get(ek, "DeviceDesc"), "Broadcom Crystal HD Video Decoder"));
     CHECK(!strcmp(fake_reg_get(CLS "System\\0042", "DriverDesc"), "Broadcom Crystal HD Video Decoder"));
 
-    /* a full uninstall: unregistered, and no file left, the filter's log included */
+    /* a full uninstall: unregistered, and no file left, the filters' logs included */
     file(CHD, "CHDFILT.TXT", "a log");
+    file(CHD, "W98FILE.TXT", "a log");
     drivers_uninstall();
     CHECK(!fake_registered[0] && !fake_dlls_loaded);
     CHECK(fake_file_count("C:\\WINDOWS\\SYSTEM\\W98CHD") == 0);
