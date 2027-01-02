@@ -59,7 +59,7 @@ void device_remove(const char *dev_key);
 /* The driver records (HKLM\Software\WIN98PC\Drivers\<id>): what an install
  * put on the computer, so an uninstall can take exactly that out again.
  * ids: SD, MemoryStick, Camera, Ethernet, Audio, Display, WiFi, Bluetooth, Panel,
- * Names, Touchpad, Letters, Disk. */
+ * Names, Touchpad, Letters, Disk, DiskName. */
 void fix_record(const struct fix *f, const struct scan_result *r, const char *version);
 void driver_record(const char *id, const char *version, const char *dev_key);
 /* The records say what is installed, and in which version: Setup's list

@@ -125,16 +125,19 @@ int disk_channel(const struct dev *d)
     return eq_ci(d->cls, "hdc") && eq_ci(d->port, "ESDI_506.PDR") && has_ci(d->hwid, "MF\\PrimaryATAPCIL");
 }
 
+int first_disk(const char *k)
+{
+    return upper(k[0]) == 'E' && upper(k[1]) == 'S' && upper(k[2]) == 'D' && upper(k[3]) == 'I' && k[4] == '\\' &&
+           has_ci(k, "MF&CHILD0000");
+}
+
 /* Windows' own driver runs a drive on the first channel */
 static int disk_taken(const struct scan_result *r)
 {
     int i;
-    for (i = 0; i < r->count; i++) {
-        const char *k = r->devs[i].key;
-        if (r->devs[i].present && upper(k[0]) == 'E' && upper(k[1]) == 'S' && upper(k[2]) == 'D' &&
-            upper(k[3]) == 'I' && k[4] == '\\' && has_ci(k, "CHILD0000"))
+    for (i = 0; i < r->count; i++)
+        if (r->devs[i].present && first_disk(r->devs[i].key))
             return 1;
-    }
     return 0;
 }
 
@@ -431,6 +434,18 @@ int plan_fixes(const struct scan_result *r, struct fix *out, int max)
             }
             continue;
         }
+        /* the disk by its own name; Windows' driver passes only a type number on */
+        if (d->model[0]) {
+            if (!eq_ci(d->desc, d->model)) {
+                f = add(out, &n, max, FX_DISK_NAME, i, 1);
+                if (!f)
+                    break;
+                FMT(f->title, "Name: %s", d->model);
+                FMT(f->detail, "Device Manager shows the disk as \"%s\". This gives it the name the disk itself "
+                    "reports. Only the name: the driver and the speed stay the same.", name_of(d));
+            }
+            continue;
+        }
         /* the card readers' disks: M: and S: instead of the next free letters */
         {
             char want = fix_reader_letter(d), v[40];
@@ -603,6 +618,8 @@ int plan_fixes(const struct scan_result *r, struct fix *out, int max)
             kind = FX_PANEL;
         else if (disk_channel(d) && d->no_cmos)
             kind = FX_DISK;
+        else if (d->model[0] && eq_ci(d->desc, d->model))
+            kind = FX_DISK_NAME;
         else if (fix_reader_letter(d))
             kind = FX_DRIVE_LETTER;         /* without its letter it is planned above */
         for (j = 0; j < n; j++)
@@ -617,6 +634,8 @@ int plan_fixes(const struct scan_result *r, struct fix *out, int max)
             FMT(f->title, "Name the touchpad: PS/2 Touchpad");
         else if (kind == FX_DISK)
             FMT(f->title, "Hard disk: Windows' own driver");
+        else if (kind == FX_DISK_NAME)
+            FMT(f->title, "Name: %s", d->model);
         else if (kind == FX_DRIVE_LETTER)
             FMT(f->title, "Drive letter %c: for the %s", fix_reader_letter(d),
                 fix_reader_letter(d) == 'M' ? "Memory Stick" : "SD card");

@@ -161,7 +161,14 @@ the disk through DOS. Setup sees that in `IOS.LOG` and sets `NoCMOSorFDPT` for t
 first IDE channel, so the driver asks the disk itself. On the Samsung N150 reading
 130 MB went from 11 to 3 seconds, without errors. The setting belongs to the disk
 driver QuickInstall installs. In AHCI mode Setup can only say what to change:
-on the N150, AHCI mode with the AHCI driver gave wrong data now and then.
+on the N150, AHCI mode with the AHCI driver gave wrong data now and then. Why, and
+what was measured: [win98-drivers, `disk/`](https://github.com/RetroKingArthur/win98-drivers/tree/main/disk).
+
+Windows' driver shows every such disk as "GENERIC IDE  DISK TYPE95". Setup asks the
+disk for its model and writes that in, for the first disk only. It is a name and
+nothing else, and an INF cannot do it: the id it would have to match is the same for
+all disks. On a new install it takes a second run of Setup, after the restart that
+gives Windows' driver the disk.
 
 The LCD panel, the card readers' drive letters and the touchpad's name are
 not drivers: Setup writes them directly, as Windows' own dialogs would.

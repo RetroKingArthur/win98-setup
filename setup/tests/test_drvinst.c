@@ -975,6 +975,53 @@ static void test_disk(void)
 #undef NATIVE
 }
 
+/* the disk's name: written, and only our own taken back */
+static void test_disk_name(void)
+{
+#define DISK "ESDI\\GENERIC_IDE__DISK_TYPE95_\\MF&CHILD0000&PCI&VEN_8086&DEV_27C0"
+    static char before[65536], after[65536];
+    struct scan_result r;
+    struct dev d;
+    struct fix f;
+    char res[300], ver[32];
+    int other;
+    for (other = 0; other < 2; other++) {
+        computer(other ? "disk renamed by somebody since" : "disk name", NONE, NONE, 0);
+        fake_reg_set("Enum\\" DISK, "Manufacturer", "GENERIC ");
+        fake_reg_set("Enum\\" DISK, "ProductId", "IDE  DISK TYPE95");
+        fake_reg_set("Enum\\" DISK, "DeviceDesc", "GENERIC IDE  DISK TYPE95");
+        fake_reg_set("Enum\\" DISK, "Driver", "DiskDrive\\0004");
+        fake_reg_set(CLS "DiskDrive\\0004", "DriverDesc", "GENERIC IDE  DISK TYPE95");
+        fake_reg_dump("Enum\\ESDI", before, sizeof(before));
+        memset(&r, 0, sizeof(r));
+        memset(&d, 0, sizeof(d));
+        memset(&f, 0, sizeof(f));
+        r.devs = &d;
+        r.count = 1;
+        d.present = 1;
+        strcpy(d.key, DISK);
+        f.kind = FX_DISK_NAME;
+        CHECK(!fix_apply(&f, &r, res, sizeof(res)));            /* the disk did not say */
+        strcpy(d.model, "SAMSUNG HM160HI");
+        CHECK(fix_apply(&f, &r, res, sizeof(res)) && !strcmp(res, "named"));
+        fix_record(&f, &r, VERSION);
+        CHECK(!strcmp(fake_reg_get("Enum\\" DISK, "DeviceDesc"), "SAMSUNG HM160HI"));
+        CHECK(!strcmp(fake_reg_get(CLS "DiskDrive\\0004", "DriverDesc"), "SAMSUNG HM160HI"));
+        CHECK(fix_recorded(&f, &r, ver, sizeof(ver)));
+        if (other)
+            fake_reg_set("Enum\\" DISK, "DeviceDesc", "My disk");
+        drivers_uninstall();
+        fake_reg_dump("Enum\\ESDI", after, sizeof(after));
+        if (other)
+            CHECK(!strcmp(fake_reg_get("Enum\\" DISK, "DeviceDesc"), "My disk") && !strstr(after, "WIN98PC"));
+        else
+            CHECK(!strcmp(before, after) &&
+                  !strcmp(fake_reg_get(CLS "DiskDrive\\0004", "DriverDesc"), "GENERIC IDE  DISK TYPE95"));
+        CHECK(!fake_reg_has(REC "DiskName"));
+    }
+#undef DISK
+}
+
 static char *slurp_crlf(const char *path, unsigned *len)
 {
     FILE *fp = fopen(path, "rb");
@@ -1014,6 +1061,7 @@ int main(int argc, char **argv)
     test_details();
     test_ports();
     test_disk();
+    test_disk_name();
     test_uninstall("uninstall: open by Setup", OPEN_SETUP, OPEN_SETUP, 0);
     test_uninstall("uninstall: open by hand", OPEN_HAND, OPEN_HAND, 0);
     test_uninstall("uninstall: after replacing a foreign driver", FOREIGN, FOREIGN, 1);
