@@ -47,8 +47,8 @@ DRIVERS (in the Drivers folder)
   GPL 3), video decoder (GPL 2, with Broadcom's firmware) and the system
   devices.
   The video decoder (Samsung with a Broadcom Crystal HD chip) plays H.264
-  video in AVI files in Windows Media Player. CHDPLAY.EXE in its folder
-  tries the chip with raw .264 files.
+  video in AVI, MP4, MOV and MKV files in Windows Media Player.
+  CHDPLAY.EXE in its folder tries the chip with raw .264 files.
   After the display driver Windows starts in 640x480: choose the
   resolution in Display Properties.
   ATHLOOK.EXE and ALCLOOK.EXE, in the Wi-Fi and Ethernet folders, show

@@ -64,7 +64,7 @@ by oerg866: that is the only supported way.** See [Install](#install).
 | Memory Stick reader, Ricoh R5C592 | `RICOHMS.MPD` | 1.0.0 | Memory Stick PRO (and Duo) read and write; older Memory Stick read only |
 | Sound, Intel HD Audio | `HDA.SYS` (WDMHDA) | 0.26 | sound |
 | Display, Intel GMA 950 | Velocity9x | 1.2.0 | the panel's 1366x768 in High Colour, with DirectDraw, Direct3D and OpenGL |
-| Video decoder, Broadcom Crystal HD BCM70015 (some Samsung N150) | `W98CHD.AX`, `W98CHD.VXD`, with Broadcom's firmware | 1.0.0 | H.264 up to 1920x1080 in AVI files, in Windows Media Player and other DirectShow players; works on the N150 through Setup |
+| Video decoder, Broadcom Crystal HD BCM70015 (some Samsung N150) | `W98CHD.AX`, `W98FILE.AX`, `W98CHD.VXD`, with Broadcom's firmware | 1.0.0 | H.264 up to 1920x1080 in AVI, MP4, MOV and MKV files, in Windows Media Player and other DirectShow players; works on the N150 through Setup |
 | LCD panel, other devices | `VAIOLCD.INF`, `SYSNUL98.INF` | 1.0.0 | the VAIO's own panel instead of "Default Monitor"; names for devices that need no driver, so Device Manager shows no unknown devices |
 
 The Wi-Fi and Ethernet drivers each come with a viewer (`ATHLOOK.EXE`,
@@ -289,8 +289,8 @@ both submodules, change `W98WIFI.VXD` to `W98NET.VXD` in `build.sh` and
   Windows 98 has no TRIM, so an SSD may get slower at writing over time.
 - An installed card reader does not get the new `CardReader` mark from an update,
   because Setup then only replaces the driver's files.
-- The video decoder plays H.264 in AVI files only: Windows 98 has nothing that opens
-  MP4 or MKV files.
+- The video decoder plays H.264 only. An MP4 or MKV film with another kind of picture
+  (DivX, H.265) plays its sound only, and subtitles are not shown.
 - If a player has the video decoder open during a full uninstall, its files go at
   the restart but the empty folder `WINDOWS\SYSTEM\W98CHD` stays.
 

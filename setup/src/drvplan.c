@@ -472,8 +472,8 @@ int plan_fixes(const struct scan_result *r, struct fix *out, int max)
                 break;
             FMT(f->title, "Install the video decoder driver (Crystal HD)");
             FMT(f->detail, "Plays H.264 video up to 1920x1080 on the Broadcom Crystal HD chip, which takes the "
-                "work off the processor. For Windows Media Player and other DirectShow players; AVI files only, "
-                "since Windows 98 cannot open MP4 and MKV files.");
+                "work off the processor. For Windows Media Player and other DirectShow players: AVI, MP4, "
+                "MOV and MKV files.");
         }
         /* devices that need no driver: their proper name, so they are not unknown */
         null_name = ids[0] ? fix_null_name(ids) : 0;

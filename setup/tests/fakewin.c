@@ -577,7 +577,7 @@ HGLOBAL GlobalFree(HGLOBAL p) { free(p); return 0; }
 DWORD GetTickCount(void) { return 0; }
 
 /* a DLL is its file: only one that is there loads, one at a time */
-char fake_registered[MAX_PATH];
+char fake_registered[MAX_PATH * 4];
 int fake_dlls_loaded, fake_register_fails;
 static char dll[MAX_PATH];
 
@@ -596,11 +596,20 @@ static int dll_register(void)
 {
     if (fake_register_fails)
         return -1;
-    strcpy(fake_registered, dll);
+    if (!strstr(fake_registered, dll)) {
+        strcat(fake_registered, dll);
+        strcat(fake_registered, ";");
+    }
     return 0;
 }
 
-static int dll_unregister(void) { fake_registered[0] = 0; return 0; }
+static int dll_unregister(void)
+{
+    char *p = strstr(fake_registered, dll);
+    if (p)
+        memmove(p, p + strlen(dll) + 1, strlen(p + strlen(dll) + 1) + 1);
+    return 0;
+}
 
 FARPROC GetProcAddress(HMODULE m, const char *name)
 {

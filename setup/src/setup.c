@@ -260,6 +260,7 @@ static const struct { int id; const char *path; } src_files[] = {
     { RES_W98ATH_SYS,  "Drivers\\Wi-Fi-Atheros-AR9285\\W98ATH.SYS" },
     { RES_W98ATH_INF,  "Drivers\\Wi-Fi-Atheros-AR9285\\W98ATH.INF" },
     { RES_CHD_AX,      "Drivers\\Video-Crystal-HD\\W98CHD.AX" },
+    { RES_CHD_FILE,    "Drivers\\Video-Crystal-HD\\W98FILE.AX" },
     { RES_CHD_VXD,     "Drivers\\Video-Crystal-HD\\W98CHD.VXD" },
     { RES_CHD_FW,      "Drivers\\Video-Crystal-HD\\BCM70015.FW" },
     { RES_CHD_FW_TXT,  "Drivers\\Video-Crystal-HD\\BCM70015.TXT" },

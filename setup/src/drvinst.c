@@ -1045,10 +1045,11 @@ static void v9x_undo(void)
 
 /* The Crystal HD chip's driver is not a device driver to Windows: W98CHD.AX is
  * a DirectShow filter, which players find in the registry, and it opens
- * W98CHD.VXD and the firmware from its own folder. So: the files in a folder
- * of their own, and the filter registers itself, as REGSVR32 does. */
+ * W98CHD.VXD and the firmware from its own folder. W98FILE.AX is a second one,
+ * which opens MP4, MOV and MKV files. So: the files in a folder of their own,
+ * and the filters register themselves, as REGSVR32 does. */
 static const struct { int res; const char *name; } chd_files[] = {
-    { RES_CHD_AX, "W98CHD.AX" }, { RES_CHD_VXD, "W98CHD.VXD" },
+    { RES_CHD_AX, "W98CHD.AX" }, { RES_CHD_FILE, "W98FILE.AX" }, { RES_CHD_VXD, "W98CHD.VXD" },
     { RES_CHD_FW, "BCM70015.FW" }, { RES_CHD_FW_TXT, "BCM70015.TXT" },
 };
 #define NCHD ((int)(sizeof(chd_files) / sizeof(chd_files[0])))
@@ -1059,8 +1060,8 @@ static void chd_dir(char *out)
     cat(out, "\\W98CHD", MAX_PATH);
 }
 
-/* calls DllRegisterServer or DllUnregisterServer of the filter */
-static int chd_call(const char *function)
+/* calls DllRegisterServer or DllUnregisterServer of a filter */
+static int chd_call(const char *filter, const char *function)
 {
     typedef HRESULT (WINAPI *call_t)(void);
     char p[MAX_PATH];
@@ -1068,7 +1069,8 @@ static int chd_call(const char *function)
     call_t f;
     int ok;
     chd_dir(p);
-    cat(p, "\\W98CHD.AX", MAX_PATH);
+    cat(p, "\\", MAX_PATH);
+    cat(p, filter, MAX_PATH);
     m = LoadLibraryA(p);
     if (!m)
         return 0;
@@ -1088,10 +1090,11 @@ static int fix_video(char *result)
             wsprintfA(result, "%s could not be copied to SYSTEM\\W98CHD", chd_files[i].name);
             return 0;
         }
-    if (!chd_call("DllRegisterServer")) {
-        lstrcpyA(result, "W98CHD.AX could not be registered with DirectShow");
-        return 0;
-    }
+    for (i = 0; i < 2; i++)         /* the filters come first in the list */
+        if (!chd_call(chd_files[i].name, "DllRegisterServer")) {
+            wsprintfA(result, "%s could not be registered with DirectShow", chd_files[i].name);
+            return 0;
+        }
     lstrcpyA(result, "installed");
     return 1;
 }
@@ -1523,8 +1526,8 @@ static const struct drvdef {
       "V9XMINI.VXD;V9XSETP.DLL;V9XHAL.DLL;V9XGL.DLL;ATI3DCIF.DLL;V9XTRACE.EXE;V9XUPD.EXE;GLIDE2X.DLL;GLIDE3X.DLL" },
     { "WiFi",        "W98ATH.SYS",  'S', "W98ATH.INF",   0 },
     { "Bluetooth",   "W98BT.SYS",   'D', "W98BT.INF",    0 },
-    { "Video",       "W98CHD.AX",   'V', 0,              "video",     /* CHDFILT.TXT: the filter's log */
-      "W98CHD.VXD;BCM70015.FW;BCM70015.TXT;CHDFILT.TXT" },
+    { "Video",       "W98CHD.AX",   'V', 0,              "video",     /* the two .TXT at the end: the filters' logs */
+      "W98FILE.AX;W98CHD.VXD;BCM70015.FW;BCM70015.TXT;CHDFILT.TXT;W98FILE.TXT" },
     { "Panel",       0,             0,   "VAIOLCD.INF",  0 },
     { "Names",       0,             0,   "SYSNUL98.INF", 0 },
     { "Touchpad",    0,             0,   0,              "touchpad" },
@@ -1924,8 +1927,10 @@ static void record_undo(const char *id)
         disk_undo();
     if (!lstrcmpA(undo, "diskname"))
         disk_name_undo();
-    if (!lstrcmpA(undo, "video"))
-        chd_call("DllUnregisterServer");        /* before its file goes */
+    if (!lstrcmpA(undo, "video")) {
+        chd_call("W98FILE.AX", "DllUnregisterServer");      /* before their files go */
+        chd_call("W98CHD.AX", "DllUnregisterServer");
+    }
     reg_str(key, "Files", list, sizeof(list));
     for (p = list; (p = list_next(p, one, sizeof(one))) != 0;)
         remove_file(one);
