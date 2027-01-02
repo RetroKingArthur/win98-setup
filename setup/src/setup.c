@@ -912,6 +912,10 @@ static void run_install(void)
         driver_record("Bluetooth", VERSION, 0);
         progress_bytes(FIX_WEIGHT);
     }
+    if (disk_ahci_dos(&scan))
+        addreport("Windows uses the hard disk through DOS, which is slow and on one laptop gave wrong data: the "
+                  "disk controller is in AHCI mode. If the BIOS setup has Compatibility or IDE for it, choose that, "
+                  "let Windows find the new hardware, then run Setup again. See README.TXT.\r\n", "", "");
     drivers_details();              /* provider, hardware version: for what was just set up too */
 
     progress_step("Copying program files...");
@@ -1166,12 +1170,13 @@ static void detect_installed(void)
     for (i = 0; i < nfixes; i++) {
         inst.fix[i] = rec_state(fix_recorded(&fixes[i], &scan, inst.fix_ver[i], sizeof(inst.fix_ver[i])),
                                 inst.fix_ver[i]);
-        /* The two network adapters are the exception to "the records say what
+        /* The two network adapters (and the disk's setting, lost when the BIOS
+         * gives the controller another mode) are the exception to "the records say what
          * is installed": a record of this version does not help an adapter
          * that Windows did not set up with the driver at the restart (or that
          * someone gave another driver since). The plan saw the adapter itself;
          * where it wants the driver put in, the row is offered and ticked. */
-        if ((fixes[i].kind == FX_WIFI || fixes[i].kind == FX_ETH) && fixes[i].recommended &&
+        if ((fixes[i].kind == FX_WIFI || fixes[i].kind == FX_ETH || fixes[i].kind == FX_DISK) && fixes[i].recommended &&
             inst.fix[i] == CS_DONE)
             inst.fix[i] = CS_NEW;
         fixes[i].installed = inst.fix[i] != CS_NEW;
@@ -1220,6 +1225,7 @@ static const char *fix_name(const struct fix *f)
     case FX_AUDIO:      return "Audio driver (WDMHDA 0.26)";
     case FX_DISPLAY:    return "Display driver (Velocity9x 1.2.0)";
     case FX_PANEL:      return "LCD panel (1366x768)";
+    case FX_DISK:       return "Faster hard disk (Windows' own driver)";
     }
     return f->title;                /* "Drive letter S: for the SD card" */
 }

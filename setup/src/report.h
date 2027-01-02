@@ -17,6 +17,7 @@ struct scan_result {
     char cam[24576];       /* what Windows has for WDM cameras (Kernel Streaming, VfW mapper) */
     int ks_missing;         /* Windows' KS.Registration is not (fully) there: KsProxy */
     int kscap_missing;      /* KSCAPTUR.Registration is not there: the VfW mapper (VFWWDM) */
+    int disk_dos;           /* IOS.LOG: Windows reaches C: through DOS and the BIOS, not with a driver of its own */
     int safe_mode;          /* Windows runs in Safe Mode: few devices are started, so Setup does not run */
 };
 

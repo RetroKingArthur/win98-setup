@@ -265,6 +265,7 @@ static void read_device(struct dev *d)
     reg_str(HKEY_LOCAL_MACHINE, key, "Mfg", d->mfg, sizeof(d->mfg));
     reg_num(HKEY_LOCAL_MACHINE, key, "ConfigFlags", &d->config_flags);
     read_letters(key, d->letters, sizeof(d->letters));
+    d->no_cmos = reg_has(HKEY_LOCAL_MACHINE, key, "NoCMOSorFDPT");
     d->drvstat[0] = 0;
     read_drvstat(key, d->drvstat, sizeof(d->drvstat));
     lstrcpyA(cls, key);
@@ -1001,6 +1002,9 @@ static void boot_notes(struct scan_result *r)
         cat(r->notes, buf, sizeof(r->notes));
         cat(r->notes, "\r\n", sizeof(r->notes));
     }
+    /* Windows writes the file at a start where it found no driver for a drive,
+     * and deletes it at one where it did. Unit 02 is C: */
+    r->disk_dos = n && has_ci(buf, "Unit number 02 going through real mode");
 }
 
 /* How this Windows manages power. Windows 98 does it through the BIOS's

@@ -620,6 +620,42 @@ static int fix_drive_letter(const struct dev *d, char *result)
     return 1;
 }
 
+/* the IDE channel: the one value that lets Windows' own driver take the disk */
+static int fix_disk(const struct dev *d, char *result)
+{
+    static const BYTE one = 1;
+    char ek[600];
+    HKEY k;
+    int ok = 0;
+    enum_key(ek, d->key);
+    if (disk_channel(d) && RegOpenKeyExA(HKEY_LOCAL_MACHINE, ek, 0, KEY_ALL_ACCESS, &k) == ERROR_SUCCESS) {
+        ok = RegSetValueExA(k, "NoCMOSorFDPT", 0, REG_BINARY, &one, 1) == ERROR_SUCCESS;
+        RegCloseKey(k);
+    }
+    lstrcpyA(result, ok ? "set" : "its registry entry was not found");
+    return ok;
+}
+
+/* the value taken out again, on every channel it may have been put on (the
+ * channel's key changes with the BIOS's disk mode). The channels themselves
+ * stay, and so does the value where ATAPCIBM.INF sets it (native mode). */
+static void disk_undo(void)
+{
+    static char keys[8][DEV_KEY];
+    char ek[600], id[200];
+    HKEY k;
+    int i, n = find_devices(0, "ESDI_506.PDR", keys, 8);
+    for (i = 0; i < n; i++) {
+        enum_key(ek, keys[i]);
+        if (!reg_str(ek, "HardwareID", id, sizeof(id)) || !has_ci(id, "MF\\PrimaryATAPCIL"))
+            continue;
+        if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, ek, 0, KEY_ALL_ACCESS, &k) == ERROR_SUCCESS) {
+            RegDeleteValueA(k, "NoCMOSorFDPT");
+            RegCloseKey(k);
+        }
+    }
+}
+
 /* the camera test driver W98CAM.SYS on the whole USB camera */
 /* runs one section of a Windows INF (C:\WINDOWS\INF\<inf>) with Windows'
  * own installer, as an INF's Needs= would; waits for it, keeping our window
@@ -1218,6 +1254,7 @@ int fix_apply(const struct fix *f, const struct scan_result *r, char *result, in
     case FX_WIFI:           ok = fix_net(d, net_adapter_kind(f->kind), res); break;
     case FX_AUDIO:          ok = fix_audio(d, r, res); break;
     case FX_DISPLAY:        ok = fix_display(d, res); break;
+    case FX_DISK:           ok = fix_disk(d, res); break;
     default:                lstrcpyA(res, "nothing to do"); break;
     }
     lstrcpynA(result, res, len);
@@ -1336,7 +1373,8 @@ void fixes_end(void)
  *   Sys, Inf   the names its devices are found by (a device uses the driver
  *              file, or was set up from the INF)
  *   Devices    devices it changed that have neither (Enum keys, ";" between)
- *   Undo       what else to put back: "autoexec", "disks", "touchpad", "display"
+ *   Undo       what else to put back: "autoexec", "disks", "touchpad", "display",
+ *              "idedisk"
  * drivers_uninstall() undoes an install from its record alone, so a later
  * Setup removes what an earlier one installed without knowing that version;
  * driver_record() deletes the files a new record no longer lists. */
@@ -1363,6 +1401,7 @@ static const struct drvdef {
     { "Names",       0,             0,   "SYSNUL98.INF", 0 },
     { "Touchpad",    0,             0,   0,              "touchpad" },
     { "Letters",     0,             0,   0,              0 },
+    { "Disk",        0,             0,   0,              "idedisk" },
 };
 #define NDEFS ((int)(sizeof(defs) / sizeof(defs[0])))
 
@@ -1380,6 +1419,7 @@ static const char *kind_id(int kind)
     case FX_NAME_ONLY:      return "Names";
     case FX_TOUCHPAD:       return "Touchpad";
     case FX_DRIVE_LETTER:   return "Letters";
+    case FX_DISK:           return "Disk";
     }
     return 0;
 }
@@ -1595,6 +1635,8 @@ void drivers_adopt(const struct scan_result *r, const char *version)
         if (!id && ids[0] && fix_null_name(ids) && !lstrcmpiA(d->cls, "System") &&
             !lstrcmpiA(d->provider, PROVIDER))
             id = "Names";
+        if (disk_channel(d) && d->no_cmos && !driver_version("Disk", v, sizeof(v)))
+            driver_record("Disk", version, 0);     /* set by hand */
         if (id)         /* a record that is there keeps its version */
             driver_record(id, driver_version(id, v, sizeof(v)) ? v : version, d->key);
     }
@@ -1744,6 +1786,8 @@ static void record_undo(const char *id)
         remove_reader_disks();
     if (!lstrcmpA(undo, "display"))
         v9x_undo();
+    if (!lstrcmpA(undo, "idedisk"))
+        disk_undo();
     reg_str(key, "Files", list, sizeof(list));
     for (p = list; (p = list_next(p, one, sizeof(one))) != 0;)
         remove_file(one);

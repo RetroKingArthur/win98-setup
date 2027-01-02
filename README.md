@@ -154,6 +154,15 @@ INF names the adapter's full id, so Windows picks it over the other
 driver's. Windows then sets the adapter up as a new one: it may ask for the
 Windows 98 CD, and a fixed IP address has to be entered again.
 
+**Hard disk or SATA SSD.** Nothing to install, but one setting: with the SATA
+controller in the BIOS's IDE or *Compatibility* mode, Windows' own driver ignores
+the disk if the BIOS leaves its old disk table (CMOS) empty, and Windows then uses
+the disk through DOS. Setup sees that in `IOS.LOG` and sets `NoCMOSorFDPT` for the
+first IDE channel, so the driver asks the disk itself. On the Samsung N150 reading
+130 MB went from 11 to 3 seconds, without errors. The setting belongs to the disk
+driver QuickInstall installs. In AHCI mode Setup can only say what to change:
+on the N150, AHCI mode with the AHCI driver gave wrong data now and then.
+
 The LCD panel, the card readers' drive letters and the touchpad's name are
 not drivers: Setup writes them directly, as Windows' own dialogs would.
 
@@ -262,6 +271,9 @@ both submodules, change `W98WIFI.VXD` to `W98NET.VXD` in `build.sh` and
 
 ## Limitations
 
+- Hard disk: keep every partition below 137 GB. Only a disk on the controller's first
+  channel gets the setting. Tried with the N150's own disk; no SSD was tried yet, and
+  Windows 98 has no TRIM, so an SSD may get slower at writing over time.
 - An installed card reader does not get the new `CardReader` mark from an update,
   because Setup then only replaces the driver's files.
 - The Samsung N150's video decoder (Broadcom Crystal HD) has a driver in

@@ -118,6 +118,35 @@ char fix_reader_letter(const struct dev *d)
     return 0;
 }
 
+/* ------------------------------------------------------------ the hard disk */
+
+int disk_channel(const struct dev *d)
+{
+    return eq_ci(d->cls, "hdc") && eq_ci(d->port, "ESDI_506.PDR") && has_ci(d->hwid, "MF\\PrimaryATAPCIL");
+}
+
+/* Windows' own driver runs a drive on the first channel */
+static int disk_taken(const struct scan_result *r)
+{
+    int i;
+    for (i = 0; i < r->count; i++) {
+        const char *k = r->devs[i].key;
+        if (r->devs[i].present && upper(k[0]) == 'E' && upper(k[1]) == 'S' && upper(k[2]) == 'D' &&
+            upper(k[3]) == 'I' && k[4] == '\\' && has_ci(k, "CHILD0000"))
+            return 1;
+    }
+    return 0;
+}
+
+int disk_ahci_dos(const struct scan_result *r)
+{
+    int i;
+    for (i = 0; r->disk_dos && i < r->count; i++)
+        if (r->devs[i].present && (has_ci(r->devs[i].compat, "CC_0106") || has_ci(r->devs[i].hwid, "CC_0106")))
+            return 1;
+    return 0;
+}
+
 /* ------------------------------------------------------------ the network adapters */
 
 static const struct net_adapter net_adapters[NET_ADAPTERS] = {
@@ -389,6 +418,19 @@ int plan_fixes(const struct scan_result *r, struct fix *out, int max)
         }
         if (!d->present)
             continue;
+        if (disk_channel(d)) {
+            if (!d->no_cmos && !d->problem && r->disk_dos && !disk_taken(r)) {
+                f = add(out, &n, max, FX_DISK, i, 1);
+                if (!f)
+                    break;
+                FMT(f->title, "Hard disk: Windows' own driver");
+                FMT(f->detail, "Windows uses the hard disk through DOS now, which is slow, because its own driver "
+                    "does not find the disk in the BIOS's old disk table. This setting makes the driver ask the "
+                    "disk itself (a SATA SSD too). Used after the restart. Partitions must end below 137 GB. If "
+                    "Windows does not start then, see README.TXT.");
+            }
+            continue;
+        }
         /* the card readers' disks: M: and S: instead of the next free letters */
         {
             char want = fix_reader_letter(d), v[40];
@@ -559,6 +601,8 @@ int plan_fixes(const struct scan_result *r, struct fix *out, int max)
         else if (eq_ci(d->cls, "Monitor") && has_ci(d->drv_desc, "Sony VAIO W LCD panel") &&
                  !on_second_head(d->key))
             kind = FX_PANEL;
+        else if (disk_channel(d) && d->no_cmos)
+            kind = FX_DISK;
         else if (fix_reader_letter(d))
             kind = FX_DRIVE_LETTER;         /* without its letter it is planned above */
         for (j = 0; j < n; j++)
@@ -571,6 +615,8 @@ int plan_fixes(const struct scan_result *r, struct fix *out, int max)
             FMT(f->title, "Name: %s", fix_null_name(ids));
         else if (kind == FX_TOUCHPAD)
             FMT(f->title, "Name the touchpad: PS/2 Touchpad");
+        else if (kind == FX_DISK)
+            FMT(f->title, "Hard disk: Windows' own driver");
         else if (kind == FX_DRIVE_LETTER)
             FMT(f->title, "Drive letter %c: for the %s", fix_reader_letter(d),
                 fix_reader_letter(d) == 'M' ? "Memory Stick" : "SD card");
