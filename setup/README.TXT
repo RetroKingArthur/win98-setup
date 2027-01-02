@@ -50,7 +50,16 @@ DRIVERS (in the Drivers folder)
   ATHLOOK.EXE and ALCLOOK.EXE, in the Wi-Fi and Ethernet folders, show
   how that driver started.
 
+HARD DISK OR SATA SSD
+  In the BIOS setup choose Compatibility or IDE for the SATA controller
+  (AHCI off) if it can. Start Windows, let it find the new hardware and
+  restart, then run Setup: "Faster hard disk" lets Windows' own driver
+  use the disk instead of DOS. Keep every partition below 137 GB.
+
 IF SOMETHING GOES WRONG
+  - Windows does not start after "Faster hard disk": Safe Mode (F8),
+    run SETUP.EXE /uninstall, or start REGEDIT and delete the value
+    NoCMOSorFDPT (Edit > Find).
   - Windows hangs at startup after Setup: press F8, "Command prompt
     only", then delete C:\WINDOWS\SYSTEM\IOSUBSYS\RICOHSD.MPD (or
     RICOHMS.MPD) and restart.

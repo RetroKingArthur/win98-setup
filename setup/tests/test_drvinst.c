@@ -919,6 +919,62 @@ static void test_uninstall(const char *name, int wifi, int eth, int upgrade_firs
     }
 }
 
+/* the hard disk's setting: one value, and only that is taken out again */
+static void test_disk(void)
+{
+#define CHAN "MF\\CHILD0000\\PCI&VEN_8086&DEV_27C0&SUBSYS_C072144D&REV_02&BUS_00&DEV_1F&FUNC_02"
+#define NATIVE "MF\\CHILD0000\\PCI&VEN_8086&DEV_9999"
+    static const BYTE one = 1;
+    static char before[65536], after[65536];
+    struct scan_result r;
+    struct dev d;
+    struct fix f;
+    HKEY k;
+    char res[300], ver[32];
+    int hand;
+    for (hand = 0; hand < 2; hand++) {
+        computer(hand ? "disk setting made by hand" : "disk setting", NONE, NONE, 0);
+        fake_reg_set("Enum\\" CHAN, "HardwareID", "MF\\PrimaryATAPCIL,MF\\CHILD0000");
+        fake_reg_set("Enum\\" CHAN, "Driver", "hdc\\0011");
+        fake_reg_set(CLS "hdc\\0011", "PortDriver", "ESDI_506.pdr");
+        fake_reg_set("Enum\\" NATIVE, "HardwareID", "MF\\PrimaryATAPCIN,MF\\CHILD0000");
+        fake_reg_set("Enum\\" NATIVE, "Driver", "hdc\\0013");
+        fake_reg_set(CLS "hdc\\0013", "PortDriver", "ESDI_506.pdr");
+        CHECK(RegOpenKeyExA(HKEY_LOCAL_MACHINE, "Enum\\" NATIVE, 0, KEY_ALL_ACCESS, &k) == ERROR_SUCCESS);
+        RegSetValueExA(k, "NoCMOSorFDPT", 0, REG_BINARY, &one, 1);      /* its INF's, not ours */
+        RegCloseKey(k);
+        fake_reg_dump("Enum\\MF", before, sizeof(before));
+        memset(&r, 0, sizeof(r));
+        memset(&d, 0, sizeof(d));
+        memset(&f, 0, sizeof(f));
+        r.devs = &d;
+        r.count = 1;
+        d.present = 1;
+        strcpy(d.key, CHAN);
+        strcpy(d.cls, "hdc");
+        strcpy(d.port, "ESDI_506.pdr");
+        strcpy(d.hwid, "MF\\PrimaryATAPCIL,MF\\CHILD0000");
+        f.kind = FX_DISK;
+        CHECK(fix_apply(&f, &r, res, sizeof(res)) && !strcmp(res, "set"));
+        fake_reg_dump("Enum\\MF", after, sizeof(after));
+        CHECK(strstr(after, CHAN " : NoCMOSorFDPT = (1 bytes, first 01)") != 0);
+        if (hand) {
+            d.no_cmos = 1;
+            drivers_adopt(&r, VERSION);
+        } else
+            fix_record(&f, &r, VERSION);
+        CHECK(fix_recorded(&f, &r, ver, sizeof(ver)) && !strcmp(ver, VERSION));
+        drivers_uninstall();
+        fake_reg_dump("Enum\\MF", after, sizeof(after));
+        CHECK(!strcmp(before, after));          /* the channels stay, as they were */
+        CHECK(fake_reg_has(CLS "hdc\\0011") && !fake_reg_has(REC "Disk"));
+    }
+    strcpy(d.key, "MF\\CHILD0000\\GONE");
+    CHECK(!fix_apply(&f, &r, res, sizeof(res)));
+#undef CHAN
+#undef NATIVE
+}
+
 static char *slurp_crlf(const char *path, unsigned *len)
 {
     FILE *fp = fopen(path, "rb");
@@ -957,6 +1013,7 @@ int main(int argc, char **argv)
     test_kept(1);
     test_details();
     test_ports();
+    test_disk();
     test_uninstall("uninstall: open by Setup", OPEN_SETUP, OPEN_SETUP, 0);
     test_uninstall("uninstall: open by hand", OPEN_HAND, OPEN_HAND, 0);
     test_uninstall("uninstall: after replacing a foreign driver", FOREIGN, FOREIGN, 1);

@@ -19,6 +19,7 @@ enum fix_kind {
     FX_AUDIO,           /* HD Audio controller: WDMHDA (HDA.SYS), a driver by Andrew Hoffman */
     FX_DISPLAY,         /* the graphics chip (GMA 950): Velocity9x, a driver by Michael Dale */
     FX_WIFI,            /* W98ATH.SYS for the Wi-Fi card (win98-drivers' open driver) */
+    FX_DISK,            /* the IDE channel's setting that lets Windows' own driver take the disk */
     FX_BT_SETUP         /* the Bluetooth radio does not use W98BT.SYS (bt.c installs it) */
 };
 
@@ -90,6 +91,17 @@ const char *fix_null_name(const char *ids);     /* ids as from dev_bus_ids, or 0
 int fix_second_head(const char *ids);
 /* the drive letter a card reader's disk should have ('M', 'S'), or 0 */
 char fix_reader_letter(const struct dev *d);
+
+/* The first channel of an IDE (or SATA in the BIOS's IDE / compatibility mode)
+ * controller, on Windows' own disk driver ESDI_506.PDR. That driver looks the
+ * disk up in the BIOS's old CMOS table first; a newer BIOS leaves it empty, and
+ * Windows then goes on using the disk through DOS. The value NoCMOSorFDPT in
+ * the channel's key makes the driver ask the disk itself. It is an addition of
+ * the ESDI_506.PDR and ATAPCIBM.INF that QuickInstall installs. */
+int disk_channel(const struct dev *d);
+/* C: goes through DOS because the SATA controller is in AHCI mode: only the
+ * BIOS can change that */
+int disk_ahci_dos(const struct scan_result *r);
 
 /* Which computer this is, by the PCI subsystem id its own devices carry.
  * Drivers are chosen by the devices found, on any computer; the machine

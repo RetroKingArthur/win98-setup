@@ -756,6 +756,59 @@ int main(int argc, char **argv)
         CHECK(plan_fixes(&rv, f, FIX_MAX) == 1 && f[0].kind == FX_DISPLAY && f[0].installed && !f[0].want);
     }
 
+    {   /* the hard disk through DOS: the first IDE channel's setting, as on the N150 */
+        struct dev h[4];
+        struct scan_result rd;
+        memset(h, 0, sizeof(h));
+        for (i = 0; i < 2; i++) {
+            h[i].present = h[i].has_driver_key = 1;
+            sprintf(h[i].key, "MF\\CHILD000%d\\PCI&VEN_8086&DEV_27C0&SUBSYS_C072144D&REV_02&BUS_00&DEV_1F&FUNC_02", i);
+            sprintf(h[i].hwid, "MF\\%sATAPCIL,MF\\CHILD000%d", i ? "Secondary" : "Primary", i);
+            strcpy(h[i].cls, "hdc");
+            sprintf(h[i].driver, "hdc\\001%d", i + 1);
+            strcpy(h[i].port, "ESDI_506.pdr");
+            dev_classify(&h[i]);
+        }
+        h[2].present = 1;
+        strcpy(h[2].key, "PCI\\VEN_8086&DEV_27C0&SUBSYS_C072144D&REV_02\\BUS_00&DEV_1F&FUNC_02");
+        strcpy(h[2].compat, "PCI\\CC_01018A,PCI\\CC_0101");
+        strcpy(h[2].cls, "hdc");
+        strcpy(h[2].driver, "hdc\\0010");
+        h[2].has_driver_key = 1;
+        dev_classify(&h[2]);
+        strcpy(h[3].key, "ESDI\\GENERIC_IDE__DISK_TYPE95_\\MF&CHILD0000&PCI&VEN_8086&DEV_27C0");
+        strcpy(h[3].cls, "DiskDrive");
+        strcpy(h[3].driver, "DiskDrive\\0004");
+        h[3].has_driver_key = 1;
+        dev_classify(&h[3]);
+        memset(&rd, 0, sizeof(rd));
+        rd.devs = h;
+        rd.count = 4;
+        CHECK(plan_fixes(&rd, f, FIX_MAX) == 0);            /* no sign of DOS in IOS.LOG */
+        rd.disk_dos = 1;
+        CHECK(plan_fixes(&rd, f, FIX_MAX) == 1 && f[0].kind == FX_DISK && f[0].dev == 0 && f[0].want);
+        CHECK(!disk_ahci_dos(&rd));
+        h[3].present = 1;                                   /* the driver has a drive there: leave it */
+        CHECK(plan_fixes(&rd, f, FIX_MAX) == 0);
+        h[3].present = 0;
+        h[0].problem = 10;                                  /* the channel itself does not work */
+        CHECK(plan_fixes(&rd, f, FIX_MAX) == 0);
+        h[0].problem = 0;
+        strcpy(h[0].port, "AHCI.PDR");                      /* somebody else's driver */
+        CHECK(plan_fixes(&rd, f, FIX_MAX) == 0);
+        strcpy(h[0].port, "ESDI_506.pdr");
+        strcpy(h[0].hwid, "MF\\PrimaryATAPCIN,MF\\CHILD0000"); /* native mode: its INF sets the value */
+        CHECK(plan_fixes(&rd, f, FIX_MAX) == 0);
+        strcpy(h[0].hwid, "MF\\PrimaryATAPCIL,MF\\CHILD0000");
+        h[0].no_cmos = 1;                                   /* set: offered again, not ticked */
+        CHECK(plan_fixes(&rd, f, FIX_MAX) == 1 && f[0].kind == FX_DISK && f[0].installed && !f[0].want);
+        h[0].present = h[1].present = 0;                    /* the BIOS in AHCI mode */
+        strcpy(h[2].compat, "PCI\\CC_010601,PCI\\CC_0106");
+        CHECK(plan_fixes(&rd, f, FIX_MAX) == 0 && disk_ahci_dos(&rd));
+        rd.disk_dos = 0;                                    /* AHCI with a driver that works */
+        CHECK(!disk_ahci_dos(&rd));
+    }
+
     {   /* the hardware version of a USB device */
         char v[8];
         CHECK(usb_revision("USB\\VID_044E&PID_3017&REV_0227,USB\\VID_044E&PID_3017", v) && !strcmp(v, "2.27"));
