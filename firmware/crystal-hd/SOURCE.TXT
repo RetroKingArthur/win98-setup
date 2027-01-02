@@ -1,0 +1,12 @@
+CRYSTAL HD VIDEO DECODER - LICENCES AND SOURCE
+
+W98CHD.AX, W98CHD.VXD and CHDPLAY.EXE are free software under the GNU
+General Public License, version 2: see LICENSE.TXT. There is no warranty.
+They contain code from Broadcom's Linux driver. The complete source of
+this exact version is the folder video in
+
+    https://github.com/RetroKingArthur/win98-drivers/tree/@COMMIT@
+
+BCM70015.FW is not part of that work. It is Broadcom's program for the
+BCM70015 chip (bcm70015fw.bin), unchanged, under Broadcom's own licence:
+see BCM70015.TXT.

@@ -259,6 +259,10 @@ static const struct { int id; const char *path; } src_files[] = {
     { RES_V9X_UPD,     "Drivers\\Display-Velocity9x\\V9XUPD.EXE" },
     { RES_W98ATH_SYS,  "Drivers\\Wi-Fi-Atheros-AR9285\\W98ATH.SYS" },
     { RES_W98ATH_INF,  "Drivers\\Wi-Fi-Atheros-AR9285\\W98ATH.INF" },
+    { RES_CHD_AX,      "Drivers\\Video-Crystal-HD\\W98CHD.AX" },
+    { RES_CHD_VXD,     "Drivers\\Video-Crystal-HD\\W98CHD.VXD" },
+    { RES_CHD_FW,      "Drivers\\Video-Crystal-HD\\BCM70015.FW" },
+    { RES_CHD_FW_TXT,  "Drivers\\Video-Crystal-HD\\BCM70015.TXT" },
     { RES_W98BT,       "Drivers\\Bluetooth\\W98BT.SYS" },
     { RES_W98BT_INF,   "Drivers\\Bluetooth\\W98BT.INF" },
 };
@@ -1225,6 +1229,7 @@ static const char *fix_name(const struct fix *f)
     case FX_WIFI:       return "Wi-Fi driver";
     case FX_AUDIO:      return "Audio driver (WDMHDA 0.26)";
     case FX_DISPLAY:    return "Display driver (Velocity9x 1.2.0)";
+    case FX_VIDEO:      return "Video decoder driver (Crystal HD)";
     case FX_PANEL:      return "LCD panel (1366x768)";
     case FX_DISK:       return "Faster hard disk (Windows' own driver)";
     }

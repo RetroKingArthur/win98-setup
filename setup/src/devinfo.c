@@ -202,7 +202,8 @@ static const struct { const char *ids; const char *known; const char *advice; } 
     { "PCI 8086:A012", "Intel GMA 3150 graphics (second head)",
       "Not used by Windows 98 and needs no driver: WIN98PC Setup gives it its name (SYSNUL98.INF)." },
     { "PCI 14E4:1615", "Broadcom Crystal HD video decoder",
-      "Nothing on Windows 98 can use it, and there is no driver: WIN98PC Setup gives it its name (SYSNUL98.INF)." },
+      "WIN98PC Setup installs its driver (W98CHD), a DirectShow decoder for H.264 video. Device Manager only shows "
+      "its name (SYSNUL98.INF), because programs reach the chip directly." },
     { "PCI 11AB:4354", "Marvell Yukon 88E8040 Fast Ethernet (wired network)",
       "There is no open Windows 98 driver for it yet." },
     { "PCI 8086:A010", "Intel Atom N4xx host bridge", 0 },

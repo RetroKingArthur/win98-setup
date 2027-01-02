@@ -64,6 +64,7 @@ by oerg866: that is the only supported way.** See [Install](#install).
 | Memory Stick reader, Ricoh R5C592 | `RICOHMS.MPD` | 1.0.0 | Memory Stick PRO (and Duo) read and write; older Memory Stick read only |
 | Sound, Intel HD Audio | `HDA.SYS` (WDMHDA) | 0.26 | sound |
 | Display, Intel GMA 950 | Velocity9x | 1.2.0 | the panel's 1366x768 in High Colour, with DirectDraw, Direct3D and OpenGL |
+| Video decoder, Broadcom Crystal HD BCM70015 (some Samsung N150) | `W98CHD.AX`, `W98CHD.VXD`, with Broadcom's firmware | 1.0.0 | H.264 up to 1920x1080 in AVI files, in Windows Media Player and other DirectShow players; works on the N150 through Setup |
 | LCD panel, other devices | `VAIOLCD.INF`, `SYSNUL98.INF` | 1.0.0 | the VAIO's own panel instead of "Default Monitor"; names for devices that need no driver, so Device Manager shows no unknown devices |
 
 The Wi-Fi and Ethernet drivers each come with a viewer (`ATHLOOK.EXE`,
@@ -170,6 +171,11 @@ nothing else, and an INF cannot do it: the id it would have to match is the same
 all disks. On a new install it takes a second run of Setup, after the restart that
 gives Windows' driver the disk.
 
+The video decoder is not a device driver to Windows but a DirectShow filter:
+Setup copies it with its VxD and the chip's firmware to
+`WINDOWS\SYSTEM\W98CHD` and registers it.
+Device Manager shows only the chip's name.
+
 The LCD panel, the card readers' drive letters and the touchpad's name are
 not drivers: Setup writes them directly, as Windows' own dialogs would.
 
@@ -251,8 +257,8 @@ Setup's host tests (`setup/tests/`) are three: the device scan's
 classification and report, the plan (which driver a computer needs, from
 each state its adapters can be in) and the install itself, which runs
 `drvinst.c` against a registry and a disk kept in memory and checks every
-key and file an install or uninstall of the network drivers writes or
-removes. None of them can show what Windows does at the restart.
+key and file an install or uninstall of the network drivers and the video
+decoder writes or removes. None of them can show what Windows does at the restart.
 
 ### Taking newer drivers and programs
 
@@ -270,7 +276,7 @@ Merge it after the package has run on a laptop: the one GitHub built (the build'
 artifact), or the same from `./docker-build.sh`.
 
 They are now on the last commits **before `W98NET.VXD`** (win98-drivers on its branch
-`before-w98net`, which only adds a fixed link order): the Network Tray there, with
+`before-w98net`, which adds only a fixed link order and the video decoder): the Network Tray there, with
 `W98WIFI.VXD`, has worked on the VAIO; the new one has not run on a laptop yet. The
 build stops if only one of the two is moved past that. To take the new pair, move
 both submodules, change `W98WIFI.VXD` to `W98NET.VXD` in `build.sh` and
@@ -283,10 +289,10 @@ both submodules, change `W98WIFI.VXD` to `W98NET.VXD` in `build.sh` and
   Windows 98 has no TRIM, so an SSD may get slower at writing over time.
 - An installed card reader does not get the new `CardReader` mark from an update,
   because Setup then only replaces the driver's files.
-- The Samsung N150's video decoder (Broadcom Crystal HD) has a driver in
-  win98-drivers now, but Setup does not install it and still calls it "no Windows
-  98 driver". It needs Broadcom's firmware, which
-  may be passed on with Broadcom's licence text; adding both is still to do.
+- The video decoder plays H.264 in AVI files only: Windows 98 has nothing that opens
+  MP4 or MKV files.
+- If a player has the video decoder open during a full uninstall, its files go at
+  the restart but the empty folder `WINDOWS\SYSTEM\W98CHD` stays.
 
 ## Debugging
 
@@ -309,9 +315,12 @@ FnKeys.
   Hoffman: sound (Intel HD Audio), MIT licence, included unchanged.
 - [Velocity9x](https://github.com/michaeldale/velocity9x) 1.2.0 by Michael
   Dale: display (Intel GMA 950), GPL 3, included unchanged.
+- The video decoder's start-up code is from Broadcom's Linux driver (GPL 2). The
+  chip's firmware is Broadcom's, included unchanged: `firmware/crystal-hd/`.
 
 ## Licence
 
 MIT: see `LICENSE`. The two drivers by others under Credits keep their own
-licences: WDMHDA is MIT, Velocity9x is GPL 3; each ships with its licence
-text.
+licences: WDMHDA is MIT, Velocity9x is GPL 3. The video decoder is GPL 2, and its
+firmware has Broadcom's licence: it may be passed on unchanged with that text. Each
+ships with its licence text.

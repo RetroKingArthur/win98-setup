@@ -457,6 +457,7 @@ BOOL SetFileAttributesA(const char *path, DWORD attr)
 }
 
 BOOL CreateDirectoryA(const char *path, void *sec) { (void)path; (void)sec; return TRUE; }
+BOOL RemoveDirectoryA(const char *path) { return !is_dir(path); }
 
 /* "*" and "?" as the file system matches them, whatever the case */
 static int match(const char *pat, const char *s)
@@ -565,6 +566,8 @@ void fake_reset(void)
     }
     fake_stale_handle_uses = 0;
     fake_processes = 0;
+    fake_registered[0] = 0;
+    fake_dlls_loaded = fake_register_fails = 0;
 }
 
 /* ------------------------------------------------------------ the rest */
@@ -572,6 +575,38 @@ void fake_reset(void)
 HGLOBAL GlobalAlloc(UINT flags, DWORD size) { (void)flags; return malloc(size); }
 HGLOBAL GlobalFree(HGLOBAL p) { free(p); return 0; }
 DWORD GetTickCount(void) { return 0; }
+
+/* a DLL is its file: only one that is there loads, one at a time */
+char fake_registered[MAX_PATH];
+int fake_dlls_loaded, fake_register_fails;
+static char dll[MAX_PATH];
+
+HMODULE LoadLibraryA(const char *path)
+{
+    if (!file_of(path, 0))
+        return 0;
+    strcpy(dll, path);
+    fake_dlls_loaded++;
+    return dll;
+}
+
+BOOL FreeLibrary(HMODULE m) { (void)m; fake_dlls_loaded--; return TRUE; }
+
+static int dll_register(void)
+{
+    if (fake_register_fails)
+        return -1;
+    strcpy(fake_registered, dll);
+    return 0;
+}
+
+static int dll_unregister(void) { fake_registered[0] = 0; return 0; }
+
+FARPROC GetProcAddress(HMODULE m, const char *name)
+{
+    (void)m;
+    return !strcmp(name, "DllRegisterServer") ? dll_register : !strcmp(name, "DllUnregisterServer") ? dll_unregister : 0;
+}
 
 /* Windows' own installer run on an INF section: counted, nothing is done */
 BOOL CreateProcessA(const char *app, char *cmd, void *pa, void *ta, BOOL inherit, DWORD flags, void *env,

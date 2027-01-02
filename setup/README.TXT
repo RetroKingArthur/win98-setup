@@ -1,7 +1,7 @@
 WIN98PC - DRIVERS AND PROGRAMS FOR WINDOWS 98 SE
 Sony VAIO VPCW11S1E; a Samsung Atom N450 netbook (in progress).
-Unofficial. MIT licence (LICENSE.TXT); the sound
-and display drivers by others keep their own (in their folders).
+Unofficial. MIT licence (LICENSE.TXT); the sound,
+display and video decoder drivers have their own (in their folders).
 
 Windows 98 SE has to be installed with Windows 9x QuickInstall
 (https://github.com/oerg866/win98-quickinstall): that is the only
@@ -44,7 +44,11 @@ PROGRAMS (Start > Programs > WIN98PC)
 DRIVERS (in the Drivers folder)
   Wi-Fi, Ethernet, Bluetooth, camera, SD card, Memory Stick, sound
   (WDMHDA by Andrew Hoffman, MIT), display (Velocity9x by Michael Dale,
-  GPL 3) and the system devices.
+  GPL 3), video decoder (GPL 2, with Broadcom's firmware) and the system
+  devices.
+  The video decoder (Samsung with a Broadcom Crystal HD chip) plays H.264
+  video in AVI files in Windows Media Player. CHDPLAY.EXE in its folder
+  tries the chip with raw .264 files.
   After the display driver Windows starts in 640x480: choose the
   resolution in Display Properties.
   ATHLOOK.EXE and ALCLOOK.EXE, in the Wi-Fi and Ethernet folders, show

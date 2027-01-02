@@ -873,6 +873,8 @@ int main(int argc, char **argv)
         CHECK(k >= 0 && f[k].dev == 1 && strstr(f[k].detail, "monitor entry is removed"));
         CHECK(find(f, n, FX_AUDIO, "WDMHDA") >= 0);
         CHECK(find(f, n, FX_NAME_ONLY, "Crystal HD") >= 0);
+        k = find(f, n, FX_VIDEO, "video decoder");      /* beside its name */
+        CHECK(k >= 0 && f[k].dev == 5 && f[k].want);
         CHECK(find(f, n, FX_NAME_ONLY, "SMBus") >= 0);
         k = find(f, n, FX_WIFI, "");
         CHECK(k >= 0 && f[k].dev == 6 && f[k].want);
@@ -882,7 +884,19 @@ int main(int argc, char **argv)
         CHECK(k >= 0 && f[k].dev == 9);         /* interface 0 of the composite radio */
         CHECK(find(f, n, FX_PANEL, "") < 0);    /* not a 1366x768 VAIO panel */
         CHECK(find(f, n, FX_TOUCHPAD, "") < 0);
-        CHECK(n == 8);
+        CHECK(n == 9);
+        /* named already: both rows stay, the name as installed */
+        strcpy(sm[5].cls, "System");
+        strcpy(sm[5].provider, PROVIDER);
+        sm[5].problem = 0;
+        dev_classify(&sm[5]);
+        n = plan_fixes(&rs, f, FIX_MAX);
+        k = find(f, n, FX_NAME_ONLY, "Crystal HD");
+        CHECK(k >= 0 && f[k].installed && find(f, n, FX_VIDEO, "") >= 0 && n == 9);
+        /* not in the computer any more: no row */
+        sm[5].present = 0;
+        n = plan_fixes(&rs, f, FIX_MAX);
+        CHECK(find(f, n, FX_VIDEO, "") < 0 && find(f, n, FX_NAME_ONLY, "Crystal HD") < 0);
     }
 
     test_net_plan();

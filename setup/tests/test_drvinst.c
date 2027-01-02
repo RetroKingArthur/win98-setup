@@ -1022,6 +1022,75 @@ static void test_disk_name(void)
 #undef DISK
 }
 
+/* the video decoder: its files and DirectShow's registration, and its device's name */
+static void test_video(void)
+{
+#define CHD SYS "W98CHD\\"
+    static const char *const names[] = { "W98CHD.AX", "W98CHD.VXD", "BCM70015.FW", "BCM70015.TXT" };
+    static const char key[] = "PCI\\VEN_14E4&DEV_1615&SUBSYS_161514E4&REV_00\\00E100";
+    static const char *const old = "Broadcom Crystal HD Video Decoder (no Windows 98 driver)";
+    struct scan_result r;
+    struct dev d;
+    struct fix f;
+    char res[300], ver[32], ek[300];
+    int i;
+    computer("video decoder", NONE, NONE, 0);
+    memset(&r, 0, sizeof(r));
+    memset(&d, 0, sizeof(d));
+    memset(&f, 0, sizeof(f));
+    r.devs = &d;
+    r.count = 1;
+    d.present = 1;
+    strcpy(d.key, key);
+    f.kind = FX_VIDEO;
+    CHECK(!fix_recorded(&f, &r, ver, sizeof(ver)));
+
+    /* DirectShow refuses it: said so, and the DLL is let go */
+    fake_register_fails = 1;
+    CHECK(!fix_apply(&f, &r, res, sizeof(res)) && strstr(res, "registered") && !fake_dlls_loaded);
+    fake_register_fails = 0;
+
+    CHECK(fix_apply(&f, &r, res, sizeof(res)) && !strcmp(res, "installed"));
+    fix_record(&f, &r, VERSION);
+    for (i = 0; i < 4; i++)
+        CHECK(has(CHD, names[i]));
+    CHECK(!strcmp(fake_registered, CHD "W98CHD.AX") && !fake_dlls_loaded);
+    CHECK(fix_recorded(&f, &r, ver, sizeof(ver)) && !strcmp(ver, VERSION));
+    CHECK(!strcmp(fake_reg_get(REC "Video", "Undo"), "video"));
+    CHECK(strstr(fake_reg_get(REC "Video", "Files"), CHD "BCM70015.FW") != 0);
+
+    /* again, with a player holding the filter: swapped in at the restart */
+    file(CHD, "W98CHD.AX", "an older one");
+    fake_file_lock(CHD "W98CHD.AX", 1);
+    CHECK(fix_apply(&f, &r, res, sizeof(res)) && at_restart(CHD "W98CHD.AX", CHD "W98CHD.NEW"));
+    fake_file_lock(CHD "W98CHD.AX", 0);
+    DeleteFileA(CHD "W98CHD.NEW");              /* as the restart leaves it */
+
+    /* the name an earlier Setup gave the device is brought up to date in place */
+    sprintf(ek, "Enum\\%s", key);
+    fake_reg_set(ek, "DeviceDesc", old);
+    fake_reg_set(ek, "Driver", "System\\0042");
+    fake_reg_set(CLS "System\\0042", "DriverDesc", old);
+    strcpy(d.desc, old);
+    strcpy(d.cls, "System");
+    strcpy(d.provider, PROVIDER);
+    strcpy(d.driver, "System\\0042");
+    d.has_driver_key = 1;
+    dev_classify(&d);
+    f.kind = FX_NAME_ONLY;
+    CHECK(fix_apply(&f, &r, res, sizeof(res)) && !strcmp(res, "named"));
+    CHECK(!strcmp(fake_reg_get(ek, "DeviceDesc"), "Broadcom Crystal HD Video Decoder"));
+    CHECK(!strcmp(fake_reg_get(CLS "System\\0042", "DriverDesc"), "Broadcom Crystal HD Video Decoder"));
+
+    /* a full uninstall: unregistered, and no file left, the filter's log included */
+    file(CHD, "CHDFILT.TXT", "a log");
+    drivers_uninstall();
+    CHECK(!fake_registered[0] && !fake_dlls_loaded);
+    CHECK(fake_file_count("C:\\WINDOWS\\SYSTEM\\W98CHD") == 0);
+    CHECK(!fake_reg_has(REC "Video"));
+#undef CHD
+}
+
 static char *slurp_crlf(const char *path, unsigned *len)
 {
     FILE *fp = fopen(path, "rb");
@@ -1062,6 +1131,7 @@ int main(int argc, char **argv)
     test_ports();
     test_disk();
     test_disk_name();
+    test_video();
     test_uninstall("uninstall: open by Setup", OPEN_SETUP, OPEN_SETUP, 0);
     test_uninstall("uninstall: open by hand", OPEN_HAND, OPEN_HAND, 0);
     test_uninstall("uninstall: after replacing a foreign driver", FOREIGN, FOREIGN, 1);

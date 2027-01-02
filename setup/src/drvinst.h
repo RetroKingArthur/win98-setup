@@ -31,6 +31,10 @@
 #define RES_V9X_UPD     223
 #define RES_W98ATH_SYS  224     /* the Wi-Fi card */
 #define RES_W98ATH_INF  225
+#define RES_CHD_AX      226     /* the video decoder: filter, VxD, Broadcom's firmware and its licence */
+#define RES_CHD_VXD     227
+#define RES_CHD_FW      228
+#define RES_CHD_FW_TXT  229
 const BYTE *payload(int id, DWORD *size);
 void remove_file(const char *path);     /* now, or at the restart if in use (also the linking program's) */
 /* copies a file of the release; one in use is swapped in at the restart. 0 = failed */
@@ -58,8 +62,8 @@ void device_remove(const char *dev_key);
 
 /* The driver records (HKLM\Software\WIN98PC\Drivers\<id>): what an install
  * put on the computer, so an uninstall can take exactly that out again.
- * ids: SD, MemoryStick, Camera, Ethernet, Audio, Display, WiFi, Bluetooth, Panel,
- * Names, Touchpad, Letters, Disk, DiskName. */
+ * ids: SD, MemoryStick, Camera, Ethernet, Audio, Display, WiFi, Bluetooth, Video,
+ * Panel, Names, Touchpad, Letters, Disk, DiskName. */
 void fix_record(const struct fix *f, const struct scan_result *r, const char *version);
 void driver_record(const char *id, const char *version, const char *dev_key);
 /* The records say what is installed, and in which version: Setup's list

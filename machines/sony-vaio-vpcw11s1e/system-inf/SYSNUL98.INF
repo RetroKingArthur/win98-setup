@@ -10,7 +10,8 @@
 ;   PCI\VEN_8086&DEV_A012  Intel GMA 3150 secondary display function
 ;       The same, on Atom N4xx (Pineview) netbooks.
 ;   PCI\VEN_14E4&DEV_1615  Broadcom Crystal HD video decoder
-;       Nothing on Windows 98 can use it; named so it is not an unknown device.
+;       Its driver (W98CHD) is a DirectShow filter with its own VxD, which
+;       Device Manager does not show; named so it is not an unknown device.
 ;
 ; WIN98PC Setup (SETUP.EXE) installs these by itself.
 ;
@@ -54,4 +55,4 @@ ICH7SMB.DeviceDesc="Intel(R) 82801G (ICH7 Family) SMBus Controller - 27DA"
 GMA950B.DeviceDesc="Intel(R) GMA 950 secondary display function"
 GMA3150B.DeviceDesc="Intel(R) GMA 3150 secondary display function"
 Broadcom="Broadcom"
-CRYSTALHD.DeviceDesc="Broadcom Crystal HD Video Decoder (no Windows 98 driver)"
+CRYSTALHD.DeviceDesc="Broadcom Crystal HD Video Decoder"
